@@ -68,6 +68,30 @@ footer .links{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .footer-legal{color:var(--muted);text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px}
 .back-top{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--line);border-radius:999px;color:var(--text);flex:0 0 auto}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ref{border-color:#2b3a2f}
+.ref .ref-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.ref .ref-id{font:600 .82rem ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);overflow-wrap:anywhere}
+.ref blockquote{margin:0 0 10px;font-family:var(--serif);font-size:1.12rem;line-height:1.6;color:var(--text)}
+.ref .gloss{font-size:.95rem;margin:0 0 14px}
+.ref dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 14px;font-size:.92rem}
+.ref dt{color:var(--muted)}
+.ref dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.cite{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cite code{flex:1 1 260px;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:.85rem ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text);overflow-wrap:anywhere}
+.cite button{min-height:40px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:var(--text);color:var(--bg);font:600 .9rem var(--sans);cursor:pointer}
+.cite button:focus-visible,.lang-switch button:focus-visible,a:focus-visible{outline:2px solid var(--accent-soft);outline-offset:3px}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 12px;font-size:.85rem;font-weight:600;border:1px solid}
+.pill i{width:8px;height:8px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.pill[data-state="checking"]{color:#8fb8ff;border-color:#2c4266;background:#121a26}
+.pill[data-state="checking"] i{background:transparent;border:2px solid currentColor;border-right-color:transparent;width:11px;height:11px;animation:spin .8s linear infinite}
+.pill[data-state="match"]{color:#0c2414;border-color:#5fd48a;background:#5fd48a}
+.pill[data-state="changed"]{color:#ffc46b;border-color:#ffc46b;border-style:dashed;background:#21190c}
+.pill[data-state="missing"],.pill[data-state="unreachable"],.pill[data-state="unknown"]{color:#ff8f8f;border-color:#a33;background:#231010}
+.pill[data-state="missing"] i,.pill[data-state="unreachable"] i,.pill[data-state="unknown"] i{border-radius:2px}
+.ref.is-unknown dl,.ref.is-unknown .gloss{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.pill[data-state="checking"] i{animation:none}}
+::selection{background:rgba(232,89,12,.35);color:var(--text)}
 @media (max-width:640px){ .card{padding:16px} header.utility{min-height:56px} footer{align-items:flex-start;flex-direction:column} }
 </style>
   <link rel="canonical" href="https://openvehicle.dawnstudio.app/">
@@ -104,6 +128,32 @@ footer .links{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
     </div>
   </section>
 
+  <section class="block" id="reference">
+    <h2 data-i18n="refTitle">The first reference</h2>
+    <p class="sub" data-i18n="refIntro">One canon fact, carried out on the rails: the value, where it lives, a link back to canon, and a check against the live canon page every time you open this.</p>
+    <article class="card ref" data-ref-id="dawn.canon.gate-ratchet">
+      <div class="ref-head">
+        <h3 data-ref="title">Gate + Ratchet</h3>
+        <span class="pill" data-ref="pill" data-state="checking" role="status"><i aria-hidden="true"></i><span data-ref="pillText">Checking against canon</span></span>
+      </div>
+      <blockquote lang="zh-Hant" data-ref="value">Gate：入口嗰道閘 — 咩入得嚟，要過證明關先算。Ratchet：入咗嚟嘅好嘢，鎖死，只准向前，唔准倒退。兩樣加埋，就係「只可以進步，冇辦法退步」嘅機械點解。</blockquote>
+      <p class="gloss" lang="en" data-ref="gloss">English gloss (OpenVehicle's translation, not canon): Gate: the gate at the entrance — nothing gets in without passing the proof check. Ratchet: good things that are in get locked and may only move forward, never back. Together they are the mechanism behind "can only improve, cannot regress".</p>
+      <dl>
+        <dt data-i18n="refId">ID</dt><dd class="ref-id" data-ref="id">dawn.canon.gate-ratchet</dd>
+        <dt data-i18n="refLabel">Label</dt><dd data-ref="label">In canon</dd>
+        <dt data-i18n="refSource">Source</dt><dd><a data-ref="source" href="https://dawnstudio.app/canon">天光 Canon · Canon of Canons (dawnstudio.app/canon)</a> — <span data-ref="section">Gate + Ratchet</span></dd>
+        <dt data-i18n="refResolve">Back to canon</dt><dd><a data-ref="resolve" href="https://dawnstudio.app/canon#:~:text=Gate%20%2B%20Ratchet">dawnstudio.app/canon#Gate + Ratchet</a></dd>
+        <dt data-i18n="refTaken">Taken</dt><dd data-ref="taken">2026-12-06</dd>
+        <dt data-i18n="refCorrections">Corrections</dt><dd data-ref="corrections">None yet</dd>
+      </dl>
+      <div class="cite">
+        <code data-ref="cite">https://openvehicle.dawnstudio.app/?ref=dawn.canon.gate-ratchet</code>
+        <button type="button" data-ref="copy" data-i18n="refCopy">Copy citation link</button>
+      </div>
+    </article>
+    <p class="sub"><span data-i18n="refMachine">For AIs and tools: the same references as JSON at</span> <a href="/refs.json">/refs.json</a>.</p>
+  </section>
+
   <section class="block">
     <h2 data-i18n="goalTitle">END GOAL</h2>
     <p data-i18n="goalBody">A reference anyone can actually check, in their language, playful enough to use — the school's public duty at world scale: 見者知，知者行. A Dawn fact, referenced anywhere, resolves back to canon; every citation anywhere is a road back to Dawn, and if canon corrects the fact, the correction travels the same rails.</p>
@@ -111,14 +161,15 @@ footer .links{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 
   <section class="block">
     <h2 data-i18n="roadTitle">ROADMAP</h2>
-    <p class="sub" data-i18n="roadLine">Roadmap — founding brief in preparation / 路線圖 — 立派文件準備中</p>
+    <p class="sub" data-i18n="roadLine">Founding brief on record (2026-12-06). Steps, one shippable slice at a time:</p>
+    <ol class="sub" data-i18n="roadSteps"><li><strong>Done</strong> — first reference: one canon fact citable, checked against live canon on every load.</li><li><strong>Next</strong> — every canon section as a reference, plus correction history that travels with the citation.</li><li>Claim check: paste a claim, get the canon answer with labels — or an honest 未有收錄 that joins the ingest queue.</li><li>API / MCP for AIs: the same check as one call.</li></ol>
   </section>
 
   <section class="block">
     <div class="card status">
       <h3 data-i18n="statusTitle">STATUS</h3>
-      <p class="big" data-i18n="statusLine">Founding — initialized, first release in preparation / 創建中</p>
-      <p data-i18n="statusBody">This page is the live initialization of OpenVehicle. The founding direction is on record (2026-11-21); the grilling and the full founding brief come next. Nothing here is presented as finished.</p>
+      <p class="big" data-i18n="statusLine">First reference live — 1 canon fact on the rails (2026-12-06) / 第一條 reference 已上線</p>
+      <p data-i18n="statusBody">The founding brief is on record (2026-12-06). One reference is live: the canon's Gate + Ratchet, citable at its own URL and checked against the live canon page on every load. Claim check, correction history and the API for AIs are not built yet. Nothing else here is presented as finished.</p>
     </div>
   </section>
 
@@ -150,10 +201,18 @@ var I18N = {
     goalTitle:"END GOAL",
     goalBody:"A reference anyone can actually check, in their language, playful enough to use — the school's public duty at world scale: 見者知，知者行. A Dawn fact, referenced anywhere, resolves back to canon; every citation anywhere is a road back to Dawn, and if canon corrects the fact, the correction travels the same rails.",
     roadTitle:"ROADMAP",
-    roadLine:"Roadmap — founding brief in preparation / 路線圖 — 立派文件準備中",
+    roadLine:"Founding brief on record (2026-12-06). Steps, one shippable slice at a time:",
+    roadSteps:'<li><strong>Done</strong> — first reference: one canon fact citable, checked against live canon on every load.</li><li><strong>Next</strong> — every canon section as a reference, plus correction history that travels with the citation.</li><li>Claim check: paste a claim, get the canon answer with labels — or an honest 未有收錄 that joins the ingest queue.</li><li>API / MCP for AIs: the same check as one call.</li>',
     statusTitle:"STATUS",
-    statusLine:"Founding — initialized, first release in preparation / 創建中",
-    statusBody:"This page is the live initialization of OpenVehicle. The founding direction is on record (2026-11-21); the grilling and the full founding brief come next. Nothing here is presented as finished.",
+    statusLine:"First reference live — 1 canon fact on the rails (2026-12-06) / 第一條 reference 已上線",
+    statusBody:"The founding brief is on record (2026-12-06). One reference is live: the canon's Gate + Ratchet, citable at its own URL and checked against the live canon page on every load. Claim check, correction history and the API for AIs are not built yet. Nothing else here is presented as finished.",
+    refTitle:"The first reference",
+    refIntro:"One canon fact, carried out on the rails: the value, where it lives, a link back to canon, and a check against the live canon page every time you open this.",
+    refId:"ID", refLabel:"Label", refSource:"Source", refResolve:"Back to canon", refTaken:"Taken", refCorrections:"Corrections",
+    refCopy:"Copy citation link", refCopied:"Copied", refNone:"None yet",
+    refGloss:"English gloss (OpenVehicle's translation, not canon): ",
+    refMachine:"For AIs and tools: the same references as JSON at",
+    st_checking:"Checking against canon", st_match:"Matches canon now", st_changed:"Canon has changed — canon wins, follow the link", st_missing:"No longer in canon — follow the link", st_unreachable:"Canon unreachable — not verified", st_unknown:"未有收錄 — no such reference yet",
     footStudio:"Dawn Studio · Independent software." },
   zh: { hall:"· Dawn Studio",
     promise:"Fact-check 人人用得 — 事實要有得引、有得查。",
@@ -168,10 +227,18 @@ var I18N = {
     goalTitle:"END GOAL 終極目標",
     goalBody:"一個任何人都真係查得到、用自己語言、好玩到會用嘅 reference —— 學校對世界嘅公共責任：見者知，知者行。Dawn 嘅事實，喺邊度被引，都 resolve 返去 canon；每條引用都係一條返 Dawn 嘅路，而 canon 一更正，更正會沿同一路軌傳出去。",
     roadTitle:"ROADMAP 路線圖",
-    roadLine:"Roadmap — founding brief in preparation / 路線圖 — 立派文件準備中",
+    roadLine:"立派文件已存檔（2026-12-06）。每步一塊做得出街嘅嘢：",
+    roadSteps:'<li><strong>已完成</strong> — 第一條 reference：一條 canon 事實有得引，每次打開都同 live canon 對一次。</li><li><strong>下一步</strong> — canon 每一節都變 reference，加埋更正歷史，跟住引用一齊走。</li><li>Claim check：貼一句 claim，答案嚟自 canon 附標籤 —— 或者老實一句「未有收錄」，入 ingest 隊列。</li><li>API / MCP 畀 AI：同一個檢查，一個 call。</li>',
     statusTitle:"STATUS 現況",
-    statusLine:"Founding — initialized, first release in preparation / 創建中",
-    statusBody:"呢頁係 OpenVehicle 嘅 live 初始化。立派方向已存檔（2026-11-21）；grilling 同完整立派文件係下一步。呢度冇任何嘢扮成已完成。",
+    statusLine:"第一條 reference 已上線 — 1 條 canon 事實上咗路軌（2026-12-06）",
+    statusBody:"立派文件已存檔（2026-12-06）。一條 reference 已上線：canon 嘅 Gate + Ratchet，有自己嘅 URL 可以引，每次打開都同 live canon 頁對一次。Claim check、更正歷史同 AI 用嘅 API 未做。其餘嘢冇一樣扮成已完成。",
+    refTitle:"第一條 reference",
+    refIntro:"一條 canon 事實，沿路軌載出嚟：原文、出處、返 canon 嘅連結，仲有每次打開都同 live canon 頁對一次。",
+    refId:"ID", refLabel:"標籤", refSource:"出處", refResolve:"返去 canon", refTaken:"摘錄日期", refCorrections:"更正",
+    refCopy:"複製引用連結", refCopied:"已複製", refNone:"暫時冇",
+    refGloss:"English gloss（OpenVehicle 嘅翻譯，唔係 canon）：",
+    refMachine:"畀 AI 同工具：同一批 reference 嘅 JSON 喺",
+    st_checking:"同 canon 核對緊", st_match:"而家同 canon 一致", st_changed:"canon 已改 —— 以 canon 為準，跟連結睇", st_missing:"canon 已冇呢節 —— 跟連結睇", st_unreachable:"連唔到 canon —— 未核實", st_unknown:"未有收錄 —— 未有呢條 reference",
     footStudio:"Dawn Studio · 獨立軟件。" }
 };
 var lang = "en";
@@ -181,11 +248,67 @@ function apply(){
   for (var i=0;i<els.length;i++){ var k = els[i].getAttribute("data-i18n"); if (I18N[lang][k]) els[i].innerHTML = I18N[lang][k]; }
   var lb = document.querySelectorAll(".lang-switch button");
   for (var j=0;j<lb.length;j++) lb[j].setAttribute("aria-pressed", lb[j].getAttribute("data-lang") === lang ? "true" : "false");
+  if (window.OVRef) window.OVRef.paint();
 }
 var btns = document.querySelectorAll(".lang-switch button");
 for (var b=0;b<btns.length;b++) btns[b].addEventListener("click", function(){ lang = this.getAttribute("data-lang"); apply(); });
 
 apply();
+</script>
+<script src="/vehicle.js"></script>
+<script>
+/* Reference card controller: URL = state (?ref=<id>), live check against canon on every load. */
+(function(){
+  var V = window.OpenVehicle, card = document.querySelector(".ref");
+  if (!V || !card) return;
+  function q(k){ return card.querySelector('[data-ref="' + k + '"]'); }
+  var params = new URLSearchParams(location.search);
+  var wanted = params.get("ref") || card.getAttribute("data-ref-id");
+  var ref = null, state = "checking";
+  function t(k){ return I18N[lang][k] || I18N.en[k] || k; }
+  function paint(){
+    q("pill").setAttribute("data-state", state);
+    q("pillText").textContent = t("st_" + state);
+    if (ref) {
+      q("title").textContent = ref.title[lang] || ref.title.en;
+      q("label").textContent = (V.LABELS[ref.label] || {})[lang] || ref.label;
+      q("gloss").textContent = ref.gloss && ref.gloss.en ? t("refGloss") + ref.gloss.en : "";
+      q("corrections").textContent = ref.corrections.length ? ref.corrections.map(function(c){ return c.date + " — " + c.note; }).join("; ") : t("refNone");
+    }
+  }
+  function fill(r){
+    ref = r;
+    card.setAttribute("data-ref-id", r.id);
+    q("value").textContent = r.value;
+    q("value").setAttribute("lang", r.valueLang || "zh-Hant");
+    q("id").textContent = r.id;
+    q("source").href = r.source.url; q("source").textContent = r.source.owner;
+    q("section").textContent = r.source.section;
+    q("resolve").href = r.resolve;
+    q("taken").textContent = r.taken;
+    q("cite").textContent = V.citeUrl(r.id);
+  }
+  window.OVRef = { paint: paint };
+  paint();
+  if (params.get("ref")) { var sec = document.getElementById("reference"); if (sec) sec.scrollIntoView(); }
+  q("copy").addEventListener("click", function(){
+    var b = this, url = q("cite").textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(function(){ b.textContent = t("refCopied"); setTimeout(function(){ b.textContent = t("refCopy"); }, 1600); });
+  });
+  fetch("/refs.json", { cache: "no-store" }).then(function(r){ if (!r.ok) throw new Error("refs " + r.status); return r.json(); })
+    .then(function(reg){
+      var r = V.findRef(reg, wanted);
+      if (!r || V.refProblems(r).length) {
+        state = "unknown"; ref = null; card.classList.add("is-unknown");
+        q("title").textContent = wanted; q("value").textContent = "—"; q("gloss").textContent = "";
+        q("id").textContent = wanted; q("cite").textContent = V.citeUrl(wanted);
+        paint(); return;
+      }
+      fill(r); paint();
+      return V.liveCheck(r).then(function(res){ state = res.state; paint(); });
+    })
+    .catch(function(){ state = "unreachable"; paint(); });
+})();
 </script>
 <!-- Dawn Analytics (PostHog, anonymous, opt-out in footer/settings) -->
 <script>

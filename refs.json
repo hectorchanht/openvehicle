@@ -1,0 +1,24 @@
+{
+  "updated": "2026-12-06",
+  "note": "OpenVehicle reference registry. Each ref quotes one canon fact verbatim and names where it lives. Canon owns the fact; this file only points at it. vehicle.js and test.js check every value against the live canon page; if canon changes, the check fails loudly and the canon wins.",
+  "refs": [
+    {
+      "id": "dawn.canon.gate-ratchet",
+      "label": "canon",
+      "title": { "en": "Gate + Ratchet", "zh": "Gate + Ratchet" },
+      "value": "Gate：入口嗰道閘 — 咩入得嚟，要過證明關先算。Ratchet：入咗嚟嘅好嘢，鎖死，只准向前，唔准倒退。兩樣加埋，就係「只可以進步，冇辦法退步」嘅機械點解。",
+      "valueLang": "zh-Hant",
+      "gloss": {
+        "en": "Gate: the gate at the entrance — nothing gets in without passing the proof check. Ratchet: good things that are in get locked and may only move forward, never back. Together they are the mechanism behind \"can only improve, cannot regress\"."
+      },
+      "source": {
+        "url": "https://dawnstudio.app/canon",
+        "section": "Gate + Ratchet",
+        "owner": "天光 Canon · Canon of Canons (dawnstudio.app/canon)"
+      },
+      "resolve": "https://dawnstudio.app/canon#:~:text=Gate%20%2B%20Ratchet",
+      "taken": "2026-12-06",
+      "corrections": []
+    }
+  ]
+}
