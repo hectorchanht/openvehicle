@@ -1,0 +1,101 @@
+{
+  "note": "OpenVehicle's own naming for each canon section, keyed by the canon heading: the ref id, an English title, and an English gloss. These are OpenVehicle's words, not canon. Values, Chinese titles and section names are read from the canon page by build-refs.js and never written here. gloss.of is the fingerprint of the exact canon text the gloss translates; when canon changes the text, the old gloss stops being served until it is retranslated.",
+  "sections": {
+    "前提": {
+      "id": "dawn.canon.premise",
+      "en": "The premise",
+      "gloss": {
+        "en": "One person plus an AI partner can do what once took a whole company — on one condition: ideas must not evaporate. Every sentence, every idea is recorded at once, sorted, passed through the gate and entered in the book, becoming canon that is never lost.",
+        "of": "2edae405"
+      }
+    },
+    "根本 — 加減乘除": {
+      "id": "dawn.canon.four-operations",
+      "en": "The root — add, subtract, multiply, divide",
+      "gloss": {
+        "en": "Add: accumulate. Subtract: remove what is wrong. Divide: break things down to first principles. Multiply: let the right things compound. Compounding is the heart of the whole system: small improvements, as long as they never regress and keep stacking, are turned by time into an enormous gap.",
+        "of": "95629c1b"
+      }
+    },
+    "Gate + Ratchet": {
+      "id": "dawn.canon.gate-ratchet",
+      "en": "Gate + Ratchet",
+      "gloss": {
+        "en": "Gate: the gate at the entrance — nothing gets in without passing the proof check. Ratchet: good things that are in get locked and may only move forward, never back. Together they are the mechanism behind \"can only improve, cannot regress\".",
+        "of": "f3c4e105"
+      }
+    },
+    "適應層": {
+      "id": "dawn.canon.adaptation-layer",
+      "en": "The adaptation layer",
+      "gloss": {
+        "en": "Between a person and an AI there must be an adaptation layer made for that one person: voice as the unit, the sentence as the atom, meaning first. It keeps adjusting as the person evolves and declines — because people change, and a map that never moves goes bad. The one who guards this layer is the keeper: not a product, but a post that is always there.",
+        "of": "ad67ad58"
+      }
+    },
+    "句子係學習嘅原子": {
+      "id": "dawn.canon.sentence-atom",
+      "en": "The sentence is the atom of learning",
+      "gloss": {
+        "en": "The smallest unit of teaching is a sentence, not a word. A sentence holds a whole grammar, a concept, a way of using it; set to music, it becomes catchy and stays with you for life. Words are only fragments, tools.",
+        "of": "ee578f56"
+      }
+    },
+    "Open School": {
+      "id": "dawn.canon.open-school",
+      "en": "Open School",
+      "gloss": {
+        "en": "A school for everyone (age 3 to 90): completely free, no ads, no cut taken. From every lesson the student must take away satisfaction, not fatigue — leave happy, and they come back on their own. A school that gives without taking anything is one students trust to be purely for their own good. When both sides want to reach the same place, that is the Dawn effect.",
+        "of": "aadafd24"
+      }
+    },
+    "Open Skill": {
+      "id": "dawn.canon.open-skill",
+      "en": "Open Skill",
+      "gloss": {
+        "en": "Ability need not be trained from zero: distil knowledge and skills, pass them through the gate, put them in a database, and make them into skill packs — when a person needs one, they open it and can use it at once; used often, it slowly sinks in and becomes their own. An AI partner opens skills too, faster and more precisely. Both sides can open them; neither is the bottleneck.",
+        "of": "b93acf0f"
+      }
+    },
+    "回流律": {
+      "id": "dawn.canon.return-flow",
+      "en": "The law of return flow",
+      "gloss": {
+        "en": "Dawn gives everything away and charges no money directly. People who benefit will naturally flow back — money, contributions, word of mouth, energy. It can afford to give because the cost is near zero; it can afford to wait because the return flow compounds.",
+        "of": "38f41a93"
+      }
+    },
+    "一人得道": {
+      "id": "dawn.canon.one-attains-the-way",
+      "en": "One attains the Way",
+      "gloss": {
+        "en": "Knowledge is the only wealth in the world that grows the more it is shared: what one person gains can be passed to all of humanity at zero cost, and that person loses none of it. So canon is not for hoarding but for passing on — passing it on is the Way.",
+        "of": "7e7bfdbf"
+      }
+    },
+    "點解只會更強": {
+      "id": "dawn.canon.why-only-stronger",
+      "en": "Why it only gets stronger",
+      "gloss": {
+        "en": "One: not theory on paper — there are products on the market and real evidence. Two: no road back — the gate filters the entrance, the lock holds it forward. Three: twin engines — people improve, AI improves, each fuels the other, a multiplier effect. Four: near-zero cost — free is affordable, open is affordable; the more users, the stronger the verification. Five: an unbroken line — the light does not go out, not because one lamp burns forever, but because it knows how to light the next.",
+        "of": "c55f10f0"
+      }
+    },
+    "終點": {
+      "id": "dawn.canon.destination",
+      "en": "The destination",
+      "gloss": {
+        "en": "Ten years from now: everyone has an AI partner; an ordinary person walks in and someone beyond ordinary walks out — and the strong part sinks in, still there without the tools. Everything open source: methods, tools, knowledge, all public. Only one direction: peace under heaven, everyone at ease.",
+        "of": "8af7fd32"
+      }
+    },
+    "今夜結晶": {
+      "id": "dawn.canon.tonights-crystals",
+      "en": "Tonight's crystals",
+      "gloss": {
+        "en": "Triangulation — don't guess from the words alone: align the whole field before concluding.\nA spiral, not a circle — going round is not the problem; whether each turn leaves something behind is the difference.\nTwo mirrors — person and AI reflect each other with a ratchet in between: each reflection, one degree clearer.\nPoint → path → burst — first gather points, points join into paths, and when the paths are dense enough, ability bursts out. So-called sudden enlightenment is the moment years of accumulation finally connect.\nA person is a NOTE, and also a NODE — an island standing alone has zero synergy; connection is the source of value. The Way is the paths themselves.\nSatisfaction is the fuel — people are not argued back; they are healed by one \"I did it\" after another.\nThe person in the mirror — the value was there all along; when you cannot see it, it is not that the value is absent, it is that there is no mirror beside you.",
+        "of": "18928827"
+      }
+    }
+  }
+}

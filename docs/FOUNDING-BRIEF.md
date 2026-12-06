@@ -15,14 +15,14 @@ A reference anyone can actually check, in their language, playful enough to use 
 - **Cost:** static files on Cloudflare Pages, no server, no build, no paid API. A check is one GET to a page that already sends `access-control-allow-origin: *`.
 
 ## The reference shape
-`id` (`dawn.<area>.<name>`) · `label` (truth label; v1 has `canon` only) · `title` en/zh · `value` (verbatim canon text) · `gloss` (optional translation, labelled as OpenVehicle's, not canon) · `source` {url, section, owner} · `resolve` (link back into the canon page, text-fragment anchor) · `taken` (date quoted) · `corrections` (history; empty until canon corrects).
+`id` (`dawn.<area>.<name>`) · `label` (truth label; v1 has `canon` only) · `title` en/zh · `value` (verbatim canon text) · `gloss` (optional translation, labelled as OpenVehicle's, not canon) · `source` {url, section, owner} · `resolve` (link back into the canon page, text-fragment anchor) · `taken` (date quoted) · `corrections` (history: `{date, kind: changed|withdrawn|restored, old, note}`; empty until canon corrects) · `withdrawn` (date a section left canon; the ref stays so citations resolve).
 
 Citation URL: `https://openvehicle.dawnstudio.app/?ref=<id>` (URL = state). Machine read: `/refs.json`.
 
 ## Roadmap (one shippable slice at a time)
 1. **Done 2026-12-06** — first reference: `dawn.canon.gate-ratchet`, citable, live-checked against canon.
-2. **Next** — every section of the public canon page as a reference (generated from the canon page, not hand-copied), plus correction history: when the live check says `changed`, the ref records the old value and the date, and the citation shows the correction.
-3. Claim check: paste a claim → canon answer with labels, or an honest 未有收錄 that is written to the ingest queue.
+2. **Done 2026-12-06** — every section of the public canon page as a reference (12; generated from the canon page by `build-refs.js`, not hand-copied), plus correction history: when canon changes a text, the ref records `{date, kind, old, note}` and quotes the new text (daily CI refresh, gated by the tests), and the citation shows the correction — live on the page even before the refresh.
+3. **Next** — claim check: paste a claim → canon answer with labels, or an honest 未有收錄 that is written to the ingest queue.
 4. API / MCP for AIs: the same check as one call (DawnSci oracles numbers, OpenVehicle oracles facts).
 5. Stable section anchors on the canon page itself (needs the dawn-studio site owner; today the resolve-back link uses a text fragment, which needs no change on their side).
 
