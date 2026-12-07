@@ -185,7 +185,7 @@ function apiTests() {
   const canonPage = (edit) => '<main>' + fx.refs.filter(r => !r.withdrawn).map(r => '<h2>' + r.source.section + '</h2>\n<p>' + (edit ? edit(r) : r.value) + '</p>').join('\n') + '</main>';
   const canonFetch = (page) => () => { return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(page) }); };
   const strip = (o) => JSON.parse(JSON.stringify(o, (k, v) => k === 'checked' ? undefined : v));
-  const FIX = [['hit', '學校係完全免費、冇廣告'], ['hit2', 'Gate 鎖死 只准向前 唔准倒退 Open School 冇廣告'], ['near-miss', 'The gate at the airport closes at 9pm'],
+  const FIX = [['hit', '學校係完全免費、冇廣告'], ['hit2', '鎖死只准向前，學校完全免費冇廣告'], ['near-miss', 'The gate at the airport closes at 9pm'],
     ['no-match', 'What is the capital of France?'], ['withdrawn', '退休金計劃每年派息']];
   const env = (reg) => ({ CF_PAGES_COMMIT_SHA: 'testsha', ASSETS: { fetch: (req) => {
     ok(new URL(req.url).pathname === '/refs.json', 'API reads the deployment\'s own /refs.json (no copy)');
@@ -193,6 +193,7 @@ function apiTests() {
   const call = (kind, url, init, reg, f) => A.handle(kind, new Request('https://ov.test' + url, init), env(reg || fx), f || canonFetch(canonPage()));
   const rpc = (body, reg, f) => call('mcp', '/mcp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }, reg, f);
 
+  ok(V.claimCheck(fx, FIX[1][1]).hits.length === 2, 'fixture hit2 has two hits (so hit order and count are tested)');
   return Promise.all(FIX.map(([kind, claim]) => {
     const c = V.claimCheck(fx, claim);
     const cnt = { n: 0 }, counted = () => { cnt.n++; return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(canonPage()) }); };
