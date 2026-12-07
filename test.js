@@ -336,7 +336,7 @@ V.liveCheck(good, () => Promise.reject(new Error('down'))).then(r => {
       ok(res.state === 'match', 'LIVE ' + r.id + ' matches ' + r.source.url + ' → ' + res.state + (res.canon ? ' | canon now: ' + res.canon : ''))
     )));
   }).catch(e => ok(false, 'LIVE canon reachable: ' + e.message));
-}).then(apiTests).then(() => {
+}).then(apiTests).then(() => require('./test-edges.js')(ok)).then(() => {
   console.log(passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
 });
