@@ -1,0 +1,27 @@
+name: Ingest seed — 未有收錄
+description: A claim the canon has no reference for yet. Filed from the OpenVehicle claim check; a question for canon, not a fact.
+title: "[ingest seed] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        OpenVehicle checked this claim against every reference in https://openvehicle.dawnstudio.app/refs.json and found none that speaks to it (未有收錄).
+        Filing it does **not** make it canon. It is a seed: a person reads it, and it enters canon only through canon's own gate.
+  - type: textarea
+    id: claim
+    attributes:
+      label: Claim
+      description: The claim as pasted into the claim check.
+    validations:
+      required: true
+  - type: textarea
+    id: seed
+    attributes:
+      label: Seed (machine-readable)
+      description: Filled in by the claim check — what was checked, against which registry, and what little overlapped.
+      render: json
+  - type: textarea
+    id: context
+    attributes:
+      label: Where you met this claim (optional)
+      description: A link or a line of context helps canon decide whether it belongs.

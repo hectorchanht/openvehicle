@@ -112,6 +112,39 @@ footer .links{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .ref.is-unknown dl,.ref.is-unknown .gloss{display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.pill[data-state="checking"] i{animation:none}}
+.claim-form{display:grid;gap:10px;margin:12px 0 14px}
+.claim-form textarea{width:100%;min-height:92px;resize:vertical;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);color:var(--text);font:1.05rem/1.55 var(--sans);caret-color:var(--accent-soft)}
+.claim-form textarea::placeholder{color:#8f8981}
+.claim-form textarea:focus-visible{outline:2px solid var(--accent-soft);outline-offset:2px;border-color:transparent}
+.claim-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.claim-actions button{min-height:44px;padding:10px 20px;border:0;border-radius:999px;background:#c2410c;color:#fff;font:700 .95rem var(--sans);cursor:pointer}
+.claim-actions button:hover{background:#d24a10}
+.claim-actions button:focus-visible{outline:2px solid var(--accent-soft);outline-offset:3px}
+.claim-count{color:var(--muted);font:.82rem ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.claim-count[data-over="true"]{color:#ff8f8f}
+.claim-try{color:var(--muted);font-size:.9rem}
+.claim-try button{text-align:left;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:3px 10px;margin:2px 2px 2px 0;font:.85rem var(--sans);cursor:pointer}
+.claim-try button:hover{border-color:var(--accent-soft)}
+.claim-echo{margin:0 0 12px;color:var(--muted);font-size:.95rem}
+.claim-echo q{color:var(--text);font-family:var(--serif)}
+mark{background:rgba(255,138,61,.22);color:inherit;border-radius:3px;padding:0 2px;box-shadow:inset 0 -2px 0 rgba(255,138,61,.7)}
+.claim-verdict{margin:0 0 12px;color:#e8e2d9}
+.hit h3 a{color:var(--text);text-decoration:none}
+.hit h3 a:hover{text-decoration:underline}
+.ref .why{margin:0 0 14px;font-size:.9rem;color:var(--muted)}
+.ref .why span{display:inline-block;margin-right:12px}
+.gap{border-color:#5a2a2a;background:linear-gradient(180deg,#1a1111,var(--panel))}
+.gap h3{color:#ff8f8f}
+.gap p+p{margin-top:8px}
+.gap .seed-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.gap .seed-actions a,.gap .seed-actions button{display:inline-flex;align-items:center;min-height:40px;padding:8px 16px;border-radius:999px;font:600 .9rem var(--sans);cursor:pointer;text-decoration:none}
+.gap .seed-actions a{background:var(--text);color:var(--bg);border:1px solid var(--text)}
+.gap .seed-actions button{background:transparent;color:var(--text);border:1px solid var(--line)}
+.gap .seed-actions a:focus-visible,.gap .seed-actions button:focus-visible,.claim-try button:focus-visible{outline:2px solid var(--accent-soft);outline-offset:3px}
+.skel{height:14px;border-radius:7px;background:linear-gradient(90deg,#1c1c20 0%,#26262b 50%,#1c1c20 100%);background-size:200% 100%;animation:shimmer 1.2s linear infinite;margin:0 0 10px}
+.skel.w60{width:60%}.skel.w90{width:90%}.skel.w40{width:40%}.skel.tall{height:52px}
+@keyframes shimmer{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
 ::selection{background:rgba(232,89,12,.35);color:var(--text)}
 @media (max-width:640px){ .card{padding:16px} header.utility{min-height:56px} footer{align-items:flex-start;flex-direction:column} }
 </style>
@@ -147,6 +180,21 @@ footer .links{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
       <span class="chip" data-i18n="chip4">API / MCP for AIs</span>
       <span class="chip" data-i18n="chip5">Honest gaps — 未有收錄 becomes an ingest seed</span>
     </div>
+  </section>
+
+  <section class="block" id="check">
+    <h2 data-i18n="chkTitle">Check a claim</h2>
+    <p class="sub" data-i18n="chkIntro">Paste a claim. OpenVehicle shows what canon says about it — canon's own words, its label, where it lives and a live check — and exactly which of your words matched. When no reference speaks to it, the answer is an honest 未有收錄, never a guess. OpenVehicle finds canon's answer; you judge the claim.</p>
+    <form class="claim-form" data-claim="form" role="search" action="/" method="get">
+      <label for="claim" class="sr-only" data-i18n="chkLabel">Claim to check</label>
+      <textarea id="claim" name="claim" rows="3" maxlength="500" data-claim="input" data-i18n-ph="chkPh" placeholder="e.g. Dawn charges for its lessons"></textarea>
+      <div class="claim-actions">
+        <button type="submit" data-claim="go"><span data-i18n="chkGo">Check against canon</span></button>
+        <span class="claim-count" data-claim="count" aria-live="polite">0 / 500</span>
+      </div>
+      <p class="claim-try"><span data-i18n="chkTry">Try:</span> <button type="button" data-try="學校係完全免費、冇廣告">學校係完全免費、冇廣告</button> <button type="button" data-try="Knowledge is the only wealth that grows when shared">Knowledge is the only wealth that grows when shared</button> <button type="button" data-try="The gate at the airport closes at 9pm">The gate at the airport closes at 9pm</button></p>
+    </form>
+    <div data-claim="out" aria-live="polite"></div>
   </section>
 
   <section class="block" id="reference">
@@ -203,14 +251,14 @@ footer .links{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
   <section class="block">
     <h2 data-i18n="roadTitle">ROADMAP</h2>
     <p class="sub" data-i18n="roadLine">Founding brief on record (2026-12-06). Steps, one shippable slice at a time:</p>
-    <ol class="sub" data-i18n="roadSteps"><li><strong>Done</strong> — first reference: one canon fact citable, checked against live canon on every load.</li><li><strong>Done</strong> — every canon section as a reference (12), generated from the canon page itself, with correction history that travels with the citation.</li><li><strong>Next</strong> — claim check: paste a claim, get the canon answer with labels — or an honest 未有收錄 that joins the ingest queue.</li><li>API / MCP for AIs: the same check as one call.</li><li>Stable section anchors on the canon page itself.</li></ol>
+    <ol class="sub" data-i18n="roadSteps"><li><strong>Done</strong> — first reference: one canon fact citable, checked against live canon on every load.</li><li><strong>Done</strong> — every canon section as a reference (12), generated from the canon page itself, with correction history that travels with the citation.</li><li><strong>Done</strong> — claim check: paste a claim, get the canon answer with labels and the words that matched — or an honest 未有收錄 you can file as an ingest seed.</li><li><strong>Next</strong> — API / MCP for AIs: the same check as one call.</li><li>Stable section anchors on the canon page itself.</li></ol>
   </section>
 
   <section class="block">
     <div class="card status">
       <h3 data-i18n="statusTitle">STATUS</h3>
-      <p class="big" data-i18n="statusLine">12 references live — every canon section on the rails, with correction history (2026-12-06) / canon 每一節已上路軌</p>
-      <p data-i18n="statusBody">Every section of the public canon (12) is a reference, generated from the canon page itself, citable at its own URL and checked against the live canon page on every load. When canon changes a text, the reference keeps the old text in its correction history and quotes the new one; the daily refresh records it, and until then the page shows canon's new text live. Claim check and the API for AIs are not built yet. Nothing else here is presented as finished.</p>
+      <p class="big" data-i18n="statusLine">12 references live — every canon section on the rails, with correction history; claim check live (2026-12-06) / canon 每一節已上路軌</p>
+      <p data-i18n="statusBody">Every section of the public canon (12) is a reference, generated from the canon page itself, citable at its own URL and checked against the live canon page on every load. When canon changes a text, the reference keeps the old text in its correction history and quotes the new one; the daily refresh records it, and until then the page shows canon's new text live. Claim check is live: paste a claim and see which references speak to it and which words matched — or an honest 未有收錄, which you can file as an ingest seed (a prefilled GitHub issue under your own account; OpenVehicle stores nothing). The API / MCP for AIs is not built yet. Nothing else here is presented as finished.</p>
     </div>
   </section>
 
@@ -243,10 +291,23 @@ var I18N = {
     goalBody:"A reference anyone can actually check, in their language, playful enough to use — the school's public duty at world scale: 見者知，知者行. A Dawn fact, referenced anywhere, resolves back to canon; every citation anywhere is a road back to Dawn, and if canon corrects the fact, the correction travels the same rails.",
     roadTitle:"ROADMAP",
     roadLine:"Founding brief on record (2026-12-06). Steps, one shippable slice at a time:",
-    roadSteps:'<li><strong>Done</strong> — first reference: one canon fact citable, checked against live canon on every load.</li><li><strong>Done</strong> — every canon section as a reference (12), generated from the canon page itself, with correction history that travels with the citation.</li><li><strong>Next</strong> — claim check: paste a claim, get the canon answer with labels — or an honest 未有收錄 that joins the ingest queue.</li><li>API / MCP for AIs: the same check as one call.</li><li>Stable section anchors on the canon page itself.</li>',
+    roadSteps:'<li><strong>Done</strong> — first reference: one canon fact citable, checked against live canon on every load.</li><li><strong>Done</strong> — every canon section as a reference (12), generated from the canon page itself, with correction history that travels with the citation.</li><li><strong>Done</strong> — claim check: paste a claim, get the canon answer with labels and the words that matched — or an honest 未有收錄 you can file as an ingest seed.</li><li><strong>Next</strong> — API / MCP for AIs: the same check as one call.</li><li>Stable section anchors on the canon page itself.</li>',
     statusTitle:"STATUS",
-    statusLine:"12 references live — every canon section on the rails, with correction history (2026-12-06) / canon 每一節已上路軌",
-    statusBody:"Every section of the public canon (12) is a reference, generated from the canon page itself, citable at its own URL and checked against the live canon page on every load. When canon changes a text, the reference keeps the old text in its correction history and quotes the new one; the daily refresh records it, and until then the page shows canon's new text live. Claim check and the API for AIs are not built yet. Nothing else here is presented as finished.",
+    statusLine:"12 references live — every canon section on the rails, with correction history; claim check live (2026-12-06) / canon 每一節已上路軌",
+    statusBody:"Every section of the public canon (12) is a reference, generated from the canon page itself, citable at its own URL and checked against the live canon page on every load. When canon changes a text, the reference keeps the old text in its correction history and quotes the new one; the daily refresh records it, and until then the page shows canon's new text live. Claim check is live: paste a claim and see which references speak to it and which words matched — or an honest 未有收錄, which you can file as an ingest seed (a prefilled GitHub issue under your own account; OpenVehicle stores nothing). The API / MCP for AIs is not built yet. Nothing else here is presented as finished.",
+    chkTitle:"Check a claim",
+    chkIntro:"Paste a claim. OpenVehicle shows what canon says about it — canon's own words, its label, where it lives and a live check — and exactly which of your words matched. When no reference speaks to it, the answer is an honest 未有收錄, never a guess. OpenVehicle finds canon's answer; you judge the claim.",
+    chkLabel:"Claim to check", chkPh:"e.g. Dawn charges for its lessons", chkGo:"Check against canon", chkTry:"Try:",
+    chkLoading:"Reading the references…", chkYour:"Your claim", chkFound1:"1 canon reference speaks to this claim. Read canon's words — OpenVehicle does not rule the claim true or false.",
+    chkFoundN:"{n} canon references speak to this claim. Read canon's words — OpenVehicle does not rule the claim true or false.",
+    chkWhy:"Matched", f_section:"in the canon heading", f_canon:"in canon's text", f_title:"in the reference name", f_gloss:"in the English gloss",
+    chkOpen:"Open as citation", chkGapTitle:"未有收錄 — not in canon yet",
+    chkGapBody:"No canon reference speaks to this claim. That is not a “false”: canon has not ruled on it, and OpenVehicle will not guess.",
+    chkNear:"Only overlap: {w} in “{t}” — too little to call a match.",
+    chkSeedBody:"You can file this gap as an ingest seed — a question for canon, not a fact. It opens a prefilled GitHub issue under your own account; OpenVehicle stores nothing. It enters canon only through canon's own gate.",
+    chkSeedFile:"File as ingest seed (GitHub)", chkSeedCopy:"Copy seed (JSON)", chkSeedCopied:"Seed copied",
+    chkTooLong:"That claim is over 500 characters. Paste one claim at a time.", chkNoTerms:"Nothing to match on — add the words that carry the claim.",
+    chkUnreach:"Could not read the references (/refs.json). Nothing checked — try again.",
     refTitle:"Cite a canon fact",
     refIntro:"A canon fact carried out on the rails: the value, where it lives, a link back to canon, its correction history, and a check against the live canon page every time you open this.",
     listTitle:"All references",
@@ -272,10 +333,23 @@ var I18N = {
     goalBody:"一個任何人都真係查得到、用自己語言、好玩到會用嘅 reference —— 學校對世界嘅公共責任：見者知，知者行。Dawn 嘅事實，喺邊度被引，都 resolve 返去 canon；每條引用都係一條返 Dawn 嘅路，而 canon 一更正，更正會沿同一路軌傳出去。",
     roadTitle:"ROADMAP 路線圖",
     roadLine:"立派文件已存檔（2026-12-06）。每步一塊做得出街嘅嘢：",
-    roadSteps:'<li><strong>已完成</strong> — 第一條 reference：一條 canon 事實有得引，每次打開都同 live canon 對一次。</li><li><strong>已完成</strong> — canon 每一節都變 reference（12 條），由 canon 頁本身生成，加埋更正歷史，跟住引用一齊走。</li><li><strong>下一步</strong> — Claim check：貼一句 claim，答案嚟自 canon 附標籤 —— 或者老實一句「未有收錄」，入 ingest 隊列。</li><li>API / MCP 畀 AI：同一個檢查，一個 call。</li><li>canon 頁本身嘅穩定 section anchor。</li>',
+    roadSteps:'<li><strong>已完成</strong> — 第一條 reference：一條 canon 事實有得引，每次打開都同 live canon 對一次。</li><li><strong>已完成</strong> — canon 每一節都變 reference（12 條），由 canon 頁本身生成，加埋更正歷史，跟住引用一齊走。</li><li><strong>已完成</strong> — Claim check：貼一句 claim，答案嚟自 canon，附標籤同對中嘅字 —— 或者老實一句「未有收錄」，可以交做 ingest 種子。</li><li><strong>下一步</strong> — API / MCP 畀 AI：同一個檢查，一個 call。</li><li>canon 頁本身嘅穩定 section anchor。</li>',
     statusTitle:"STATUS 現況",
-    statusLine:"12 references live — canon 每一節已上路軌，附更正歷史（2026-12-06）",
-    statusBody:"公開 canon 每一節（12 節）都係一條 reference，由 canon 頁本身生成，有自己嘅 URL 可以引，每次打開都同 live canon 頁對一次。canon 一改字，reference 會將舊字留喺更正歷史，改引新字；每日 refresh 會記錄落去，未記錄之前頁面即時顯示 canon 新字。Claim check 同 AI 用嘅 API 未做。其餘嘢冇一樣扮成已完成。",
+    statusLine:"12 references live — canon 每一節已上路軌，附更正歷史；claim check 已上線（2026-12-06）",
+    statusBody:"公開 canon 每一節（12 節）都係一條 reference，由 canon 頁本身生成，有自己嘅 URL 可以引，每次打開都同 live canon 頁對一次。canon 一改字，reference 會將舊字留喺更正歷史，改引新字；每日 refresh 會記錄落去，未記錄之前頁面即時顯示 canon 新字。Claim check 已上線：貼一句 claim，睇邊幾條 reference 講到、邊幾個字對中 —— 或者老實一句「未有收錄」，可以交做 ingest 種子（用你自己 GitHub 帳號開一張預填 issue；OpenVehicle 乜都唔儲）。AI 用嘅 API / MCP 未做。其餘嘢冇一樣扮成已完成。",
+    chkTitle:"查一句 claim",
+    chkIntro:"貼一句 claim 入嚟。OpenVehicle 會俾你睇 canon 點講 —— canon 原文、標籤、出處，同即時核對 —— 仲會標明你邊幾個字對中。冇 reference 講到嘅，就老實答「未有收錄」，唔會估。OpenVehicle 搵 canon 嘅答案；claim 啱唔啱，你自己判斷。",
+    chkLabel:"要查嘅 claim", chkPh:"例如：Dawn 上堂要收錢", chkGo:"同 canon 對一對", chkTry:"試吓：",
+    chkLoading:"讀緊 reference…", chkYour:"你嘅 claim", chkFound1:"有 1 條 canon reference 講到呢句 claim。睇 canon 原文 —— OpenVehicle 唔會判 claim 真定假。",
+    chkFoundN:"有 {n} 條 canon reference 講到呢句 claim。睇 canon 原文 —— OpenVehicle 唔會判 claim 真定假。",
+    chkWhy:"對中", f_section:"canon 標題", f_canon:"canon 原文", f_title:"reference 名", f_gloss:"英文 gloss",
+    chkOpen:"開做引用", chkGapTitle:"未有收錄 —— canon 未有",
+    chkGapBody:"冇一條 canon reference 講到呢句 claim。咁唔等於「假」：canon 未有定論，OpenVehicle 唔會估。",
+    chkNear:"只有 {w} 喺「{t}」出現 —— 太少，唔算對中。",
+    chkSeedBody:"你可以將呢個缺口交做 ingest 種子 —— 係問 canon 嘅問題，唔係事實。會開一張預填好嘅 GitHub issue，用你自己個帳號交；OpenVehicle 乜都唔儲。要入 canon，只可以行 canon 自己道閘。",
+    chkSeedFile:"交做 ingest 種子（GitHub）", chkSeedCopy:"複製種子（JSON）", chkSeedCopied:"已複製種子",
+    chkTooLong:"呢句 claim 超過 500 字。一次貼一句。", chkNoTerms:"冇字可以對 —— 加返承載 claim 嘅字。",
+    chkUnreach:"讀唔到 reference（/refs.json）。乜都未查 —— 再試一次。",
     refTitle:"引用一條 canon 事實",
     refIntro:"一條 canon 事實，沿路軌載出嚟：原文、出處、返 canon 嘅連結、更正歷史，仲有每次打開都同 live canon 頁對一次。",
     listTitle:"全部 reference",
@@ -293,9 +367,12 @@ function apply(){
   document.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
   var els = document.querySelectorAll("[data-i18n]");
   for (var i=0;i<els.length;i++){ var k = els[i].getAttribute("data-i18n"); if (I18N[lang][k]) els[i].innerHTML = I18N[lang][k]; }
+  var phs = document.querySelectorAll("[data-i18n-ph]");
+  for (var p=0;p<phs.length;p++){ var pk = phs[p].getAttribute("data-i18n-ph"); if (I18N[lang][pk]) phs[p].setAttribute("placeholder", I18N[lang][pk]); }
   var lb = document.querySelectorAll(".lang-switch button");
   for (var j=0;j<lb.length;j++) lb[j].setAttribute("aria-pressed", lb[j].getAttribute("data-lang") === lang ? "true" : "false");
   if (window.OVRef) window.OVRef.paint();
+  if (window.OVClaim) window.OVClaim.paint();
 }
 var btns = document.querySelectorAll(".lang-switch button");
 for (var b=0;b<btns.length;b++) btns[b].addEventListener("click", function(){ lang = this.getAttribute("data-lang"); apply(); });
@@ -383,10 +460,108 @@ apply();
     var top = card.getBoundingClientRect().top;
     if (top < 0 || top > window.innerHeight * 0.6) card.scrollIntoView({ block: "start" });
   });
-  window.addEventListener("popstate", function(){ if (reg) show(wantedId()); });
+  window.addEventListener("popstate", function(){ if (reg) show(wantedId()); claimFromUrl(); });
+
+  /* Claim check: URL = state (?claim=<text>). Matching is local (vehicle.js claimCheck, no network,
+   * no model); each matched reference then gets the same live canon check as the card above. */
+  var form = document.querySelector('[data-claim="form"]'), input = document.querySelector('[data-claim="input"]'),
+      out = document.querySelector('[data-claim="out"]'), count = document.querySelector('[data-claim="count"]');
+  var regFailed = false, claimRes = null, claimLive = {}, claimSeq = 0;
+  function esc(x){ return V.esc(x); }
+  function fmt(k, o){ return t(k).replace(/\{(\w+)\}/g, function(_, n){ return o[n]; }); }
+  function marked(text, words){
+    var h = esc(text);
+    words.slice().sort(function(a, b){ return b.length - a.length; }).forEach(function(w){
+      var e = esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      h = h.replace(new RegExp("(^|[^>])(" + e + ")(?![^<]*</mark>)", "gi"), "$1<mark>$2</mark>");
+    });
+    return h;
+  }
+  function skeleton(){ return '<div class="card" aria-busy="true" aria-label="' + esc(t("chkLoading")) + '"><div class="skel w40"></div><div class="skel tall"></div><div class="skel w90"></div><div class="skel w60"></div></div>'; }
+  function hitHtml(h){
+    var r = h.ref, lv = claimLive[r.id] || { state: "checking" }, changed = lv.state === "changed" && lv.canon;
+    var why = ["section", "canon", "title", "gloss"].filter(function(f){ return h.fields[f]; }).map(function(f){
+      return '<span>' + esc(t("f_" + f)) + ': ' + h.fields[f].map(function(w){ return '<mark>' + esc(w) + '</mark>'; }).join(" ") + '</span>';
+    }).join("");
+    return '<article class="card ref hit" data-hit="' + esc(r.id) + '">' +
+      '<div class="ref-head"><h3><a href="/?ref=' + esc(r.id) + '">' + esc(r.title[lang] || r.title.en) + '</a></h3>' +
+      '<span class="pill" data-state="' + esc(lv.state) + '" role="status"><i aria-hidden="true"></i><span>' + esc(t("st_" + lv.state)) + '</span></span></div>' +
+      '<blockquote lang="' + esc(r.valueLang || "zh-Hant") + '">' + esc(changed ? lv.canon : r.value) + '</blockquote>' +
+      (!changed && r.gloss ? '<p class="gloss" lang="en">' + esc(t("refGloss") + r.gloss.en) + '</p>' : '') +
+      '<p class="why"><strong>' + esc(t("chkWhy")) + '</strong> — ' + why + '</p>' +
+      '<dl><dt>' + esc(t("refId")) + '</dt><dd class="ref-id">' + esc(r.id) + '</dd>' +
+      '<dt>' + esc(t("refLabel")) + '</dt><dd>' + esc((V.LABELS[r.label] || {})[lang] || r.label) + '</dd>' +
+      '<dt>' + esc(t("refSource")) + '</dt><dd><a href="' + esc(r.source.url) + '">' + esc(r.source.owner) + '</a> — ' + esc(r.source.section) + '</dd>' +
+      '<dt>' + esc(t("refResolve")) + '</dt><dd><a href="' + esc(r.resolve) + '">dawnstudio.app/canon#' + esc(r.source.section) + '</a></dd></dl>' +
+      '<div class="cite"><code>' + esc(V.citeUrl(r.id)) + '</code> <a href="/?ref=' + esc(r.id) + '">' + esc(t("chkOpen")) + '</a></div></article>';
+  }
+  function claimPaint(){
+    if (!out) return;
+    if (count) { var n = input.value.length; count.textContent = n + " / " + V.CLAIM_MAX; count.setAttribute("data-over", n > V.CLAIM_MAX ? "true" : "false"); }
+    var want = new URLSearchParams(location.search).get("claim");
+    if (want && !reg && !regFailed) { out.innerHTML = skeleton(); return; }
+    if (want && regFailed) { out.innerHTML = '<p class="claim-verdict" role="alert">' + esc(t("chkUnreach")) + '</p>'; return; }
+    var c = claimRes;
+    if (!c || c.state === "empty") { out.innerHTML = ""; return; }
+    if (c.state === "too-long") { out.innerHTML = '<p class="claim-verdict" role="alert">' + esc(t("chkTooLong")) + '</p>'; return; }
+    var all = []; c.hits.forEach(function(h){ all = all.concat(h.words); });
+    if (c.near) all = all.concat(c.near.words);
+    var echo = '<p class="claim-echo">' + esc(t("chkYour")) + ': <q>' + marked(c.claim, all) + '</q></p>';
+    if (c.state === "found") {
+      out.innerHTML = echo + '<p class="claim-verdict" data-verdict="found">' + esc(c.hits.length === 1 ? t("chkFound1") : fmt("chkFoundN", { n: c.hits.length })) + '</p>' + c.hits.map(hitHtml).join("");
+      return;
+    }
+    var near = "";
+    if (c.near) { var nr = V.findRef(reg, c.near.id); near = '<p>' + esc(fmt("chkNear", { w: c.near.words.map(function(w){ return "“" + w + "”"; }).join(", "), t: nr ? (nr.title[lang] || nr.title.en) : c.near.id })) + '</p>'; }
+    var seed = V.ingestSeed(reg, c, new Date().toISOString().slice(0, 10));
+    out.innerHTML = echo + '<div class="card gap" data-verdict="none"><h3>' + esc(t("chkGapTitle")) + '</h3><p>' + esc(c.terms.length ? t("chkGapBody") : t("chkNoTerms")) + '</p>' + near +
+      '<p>' + esc(t("chkSeedBody")) + '</p><div class="seed-actions"><a data-seed="file" target="_blank" rel="noopener" href="' + esc(V.seedIssueUrl(seed)) + '">' + esc(t("chkSeedFile")) + '</a>' +
+      '<button type="button" data-seed="copy">' + esc(t("chkSeedCopy")) + '</button></div></div>';
+    var cp = out.querySelector('[data-seed="copy"]');
+    if (cp) cp.addEventListener("click", function(){
+      var b = this;
+      if (navigator.clipboard) navigator.clipboard.writeText(JSON.stringify(seed, null, 2)).then(function(){ b.textContent = t("chkSeedCopied"); setTimeout(function(){ b.textContent = t("chkSeedCopy"); }, 1600); });
+    });
+  }
+  function runClaim(text){
+    var my = ++claimSeq;
+    claimLive = {};
+    claimRes = reg ? V.claimCheck(reg, text) : null;
+    claimPaint();
+    if (!claimRes) return;
+    if (window.DA && claimRes.state !== "empty") DA.track("claim_check", { result: claimRes.state, hits: claimRes.hits.length });
+    claimRes.hits.forEach(function(h){
+      V.liveCheck(h.ref, canonFetch).then(function(res){ if (my !== claimSeq) return; claimLive[h.ref.id] = res; claimPaint(); });
+    });
+  }
+  function claimFromUrl(){
+    if (!input) return;
+    var want = new URLSearchParams(location.search).get("claim") || "";
+    input.value = want;
+    if (reg) runClaim(want); else claimPaint();
+  }
+  function submitClaim(text){
+    var u = new URLSearchParams(location.search);
+    text = String(text || "").trim();
+    if (text) u.set("claim", text); else u.delete("claim");
+    var qs = u.toString();
+    history.pushState({ claim: text }, "", qs ? "?" + qs : location.pathname);
+    input.value = text;
+    runClaim(text);
+  }
+  if (form) {
+    form.addEventListener("submit", function(ev){ ev.preventDefault(); submitClaim(input.value); });
+    input.addEventListener("input", function(){ var n = input.value.length; count.textContent = n + " / " + V.CLAIM_MAX; count.setAttribute("data-over", n > V.CLAIM_MAX ? "true" : "false"); });
+    input.addEventListener("keydown", function(ev){ if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); submitClaim(input.value); } });
+    form.addEventListener("click", function(ev){ var b = ev.target.closest ? ev.target.closest("[data-try]") : null; if (b) submitClaim(b.getAttribute("data-try")); });
+  }
+  window.OVClaim = { paint: claimPaint };
+  claimFromUrl();
+  if (new URLSearchParams(location.search).get("claim")) { var chk = document.getElementById("check"); if (chk) chk.scrollIntoView(); }
+
   fetch("/refs.json", { cache: "no-store" }).then(function(r){ if (!r.ok) throw new Error("refs " + r.status); return r.json(); })
-    .then(function(r){ reg = r; show(wantedId()); })
-    .catch(function(){ state = "unreachable"; paint(); });
+    .then(function(r){ reg = r; show(wantedId()); claimFromUrl(); })
+    .catch(function(){ state = "unreachable"; regFailed = true; paint(); claimPaint(); });
 })();
 </script>
 <!-- Dawn Analytics (PostHog, anonymous, opt-out in footer/settings) -->

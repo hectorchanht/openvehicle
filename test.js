@@ -107,6 +107,69 @@ ok(V.canonSections(fixture('x') + crystals).map(s => s.section).join('|') === 'O
   ok(B.build({ canonHtml: v6, registry: { refs: [] }, meta: m, html, date: '2026-12-09' }).errors.some(e => /終點/.test(e)), 'heading text earlier on the page fails (resolve link would land wrong)');
 })();
 
+
+// --- claim check: fixture registry, offline, fail-if-broken ----------------------------------
+(function () {
+  const mk = (id, zh, en, value, gloss) => ({ id, label: 'canon', title: { en, zh }, value, valueLang: 'zh-Hant',
+    source: { url: V.CANON_URL, section: zh, owner: 'fixture' }, resolve: V.resolveUrl(zh), taken: '2026-12-06', corrections: [],
+    gloss: gloss ? { en: gloss, of: V.fingerprint(value) } : undefined });
+  const fx = { updated: '2026-12-06', refs: [
+    mk('dawn.canon.gate-ratchet', 'Gate + Ratchet', 'Gate + Ratchet', 'Gate：入口嗰道閘 — 咩入得嚟，要過證明關先算。Ratchet：入咗嚟嘅好嘢，鎖死，只准向前，唔准倒退。',
+      'Gate: the gate at the entrance — nothing gets in without passing the proof check. Ratchet: good things that are in get locked and may only move forward, never back.'),
+    mk('dawn.canon.open-school', 'Open School', 'Open School', '一間俾所有人（3 歲到 90 歲）嘅學校：完全免費、冇廣告、唔抽水。',
+      'A school for everyone (age 3 to 90): completely free, no ads, no cut taken.'),
+    mk('dawn.canon.one-attains-the-way', '一人得道', 'One attains the Way', '知識係世上唯一越分越多嘅財富：一個人得到嘅，可以零成本傳俾全人類。',
+      'Knowledge is the only wealth in the world that grows the more it is shared.'),
+    Object.assign(mk('dawn.canon.old', '舊節', 'Old section', '退休金計劃每年派息。'), { withdrawn: '2026-12-05' })
+  ] };
+  fx.refs.forEach(r => { if (!r.gloss) delete r.gloss; });
+  const C = (c) => V.claimCheck(fx, c);
+
+  // hits — Cantonese, English, mixed; the reason is the claim's own words, per field
+  const h1 = C('學校係完全免費、冇廣告');
+  ok(h1.state === 'found' && h1.hits[0].id === 'dawn.canon.open-school', 'hit (zh): free school → open-school');
+  ok(h1.hits[0].words.includes('完全免費') && h1.hits[0].fields.canon.length > 0, 'hit (zh) explains itself: matched phrase 完全免費 in canon text');
+  const h2 = C('Knowledge is the only wealth that grows when shared');
+  ok(h2.state === 'found' && h2.hits[0].id === 'dawn.canon.one-attains-the-way' && h2.hits.length === 1, 'hit (en): knowledge wealth → one-attains-the-way only');
+  ok(['Knowledge', 'wealth', 'grows', 'shared'].every(w => h2.hits[0].words.includes(w)) && h2.hits[0].fields.gloss, 'hit (en) lists the matched words and that they matched the gloss');
+  const h3 = C('Open School 有冇廣告？');
+  ok(h3.state === 'found' && h3.hits[0].id === 'dawn.canon.open-school' && h3.hits[0].fields.section, 'hit (mixed): heading words match the canon heading field');
+  ok(C('ratchet: good things locked, only move forward').hits[0].id === 'dawn.canon.gate-ratchet', 'hit (en paraphrase) → gate-ratchet');
+  ok(C('Dawn charges for every lesson but the school has ads').state === 'found', 'a claim that contradicts canon still finds canon (we show canon, we do not rule)');
+
+  // near-misses — one shared word is not a match; nearest is explained, never served
+  const n1 = C('The gate at the airport closes at 9pm');
+  ok(n1.state === 'none' && n1.hits.length === 0, 'near-miss: one shared word ("gate") → 未有收錄, not a guess');
+  ok(n1.near && n1.near.id === 'dawn.canon.gate-ratchet' && n1.near.words.join() === 'gate', 'near-miss names what little overlapped');
+  ok(C('財富管理公司').state === 'none', 'near-miss (zh): one shared piece (財富) → 未有收錄');
+  ok(C('退休金計劃每年派息').state === 'none', 'withdrawn ref is never an answer');
+
+  // no-match / edge
+  const z = C('What is the capital of France?');
+  ok(z.state === 'none' && !z.near, 'no-match: unrelated claim → 未有收錄, nothing near');
+  ok(C('the of and is').state === 'none' && C('the of and is').terms.length === 0, 'only stop words → no terms, 未有收錄');
+  ok(C('   ').state === 'empty', 'empty claim → empty');
+  ok(C('x'.repeat(V.CLAIM_MAX + 1)).state === 'too-long', 'over-long claim → too-long, nothing matched');
+  ok(C('Dawn canon').state === 'none', 'names every ref shares (dawn, canon) never match on their own');
+  ok(JSON.stringify(C('學校係完全免費')) === JSON.stringify(C('學校係完全免費')), 'deterministic: same claim, same answer');
+
+  // ingest seed: a question for canon, written by the visitor, nothing stored here
+  const seed = V.ingestSeed(fx, n1, '2026-12-06');
+  ok(seed.kind === 'ingest-seed' && seed.claim === n1.claim && seed.state === 'none' && seed.registry.refs === 3 && seed.registry.updated === '2026-12-06', 'seed records claim, state and the registry it was checked against');
+  ok(seed.cite === V.HOME + '?claim=' + encodeURIComponent(n1.claim), 'seed carries the claim citation URL (URL = state)');
+  const iu = new URL(V.seedIssueUrl(seed));
+  ok(iu.origin + iu.pathname === V.SEED_REPO + '/issues/new' && iu.searchParams.get('template') === 'ingest-seed.yml', 'seed opens the repo issue form');
+  ok(iu.searchParams.get('claim') === n1.claim && JSON.parse(iu.searchParams.get('seed')).claim === n1.claim && /^\[ingest seed\] /.test(iu.searchParams.get('title')), 'issue form fields prefilled (claim, seed JSON, title)');
+  const form = fs.readFileSync(path.join(__dirname, '.github', 'ISSUE_TEMPLATE', 'ingest-seed.yml'), 'utf8');
+  ok(/\n\s+id: claim\n/.test(form) && /\n\s+id: seed\n/.test(form), 'issue form has the claim and seed fields the page prefills');
+
+  // the real registry: every active ref is findable by its own canon heading + text start
+  reg.refs.filter(r => !r.withdrawn).forEach(r => {
+    const res = V.claimCheck(reg, r.value.slice(0, 40));
+    ok(res.state === 'found' && res.hits[0].id === r.id, 'LIVE-REGISTRY: opening words of ' + r.id + ' find it first');
+  });
+})();
+
 // liveCheck never throws: network failure is a visible state
 V.liveCheck(good, () => Promise.reject(new Error('down'))).then(r => {
   ok(r.state === 'unreachable', 'network failure → unreachable');
@@ -130,14 +193,25 @@ V.liveCheck(good, () => Promise.reject(new Error('down'))).then(r => {
   ok(between('list') === B.renderList(reg.refs), 'generated reference list == refs.json (run node build-refs.js)');
   ok(reg.refs.every(r => html.indexOf('href="/?ref=' + r.id + '"') !== -1), 'every ref is listed on the page with its ?ref= URL');
   ok(/<script src="\/vehicle.js"><\/script>/.test(html), 'page loads vehicle.js');
+  (html.match(/<script>([\s\S]*?)<\/script>/g) || []).forEach((sc, i) => {
+    let err = null; try { new (require('vm').Script)(sc.replace(/^<script>|<\/script>$/g, '')); } catch (e) { err = e.message; }
+    ok(!err, 'inline script ' + (i + 1) + ' parses: ' + err);
+  });
   ok(!/first release in preparation/.test(html), 'STATUS no longer says "first release in preparation"');
   const counts = (html.match(/(\d+) references live/g) || []).map(x => parseInt(x, 10));
   ok(counts.length >= 3 && counts.every(n => n === active.length), 'STATUS count == active refs in refs.json (static, en, zh): ' + counts.join(','));
   ok(!/correction history and the API for AIs are not built yet/i.test(html) && !/Claim check、更正歷史同 AI 用嘅 API 未做/.test(html), 'STATUS no longer claims correction history is unbuilt');
   ok((html.match(/<strong>Done<\/strong> — every canon section/g) || []).length === 2 && /<strong>已完成<\/strong> — canon 每一節/.test(html), 'ROADMAP marks step 2 done (static, en, zh)');
-  ok((html.match(/<strong>Next<\/strong> — claim check/g) || []).length === 2, 'ROADMAP names claim check as next');
+  ok((html.match(/<strong>Done<\/strong> — claim check/g) || []).length === 2 && /<strong>已完成<\/strong> — Claim check/.test(html), 'ROADMAP marks step 3 (claim check) done (static, en, zh)');
+  ok((html.match(/<strong>Next<\/strong> — API \/ MCP for AIs/g) || []).length === 2 && /<strong>下一步<\/strong> — API \/ MCP/.test(html), 'ROADMAP names API / MCP as next');
+  ok(!/Claim check and the API for AIs are not built yet/.test(html) && !/Claim check 同 AI 用嘅 API 未做/.test(html), 'STATUS no longer claims claim check is unbuilt');
+  ok((html.match(/claim check live \(2026-12-06\)/g) || []).length === 2, 'STATUS line says claim check is live');
+  ok(/<section class="block" id="check">/.test(html) && /data-claim="input"/.test(html) && /name="claim"/.test(html), 'page has the claim box (?claim= form)');
+  ok(/V\.claimCheck\(reg, text\)/.test(html) && /V\.liveCheck\(h\.ref, canonFetch\)/.test(html), 'claim box uses vehicle.js claimCheck on refs.json + live canon check (no private copy)');
   ['refTitle', 'st_match', 'st_changed', 'st_unreachable', 'st_unknown', 'roadSteps', 'listTitle', 'listIntro',
-   'corr_changed', 'corr_withdrawn', 'corr_restored', 'corr_pending', 'corr_earlier'].forEach(k => {
+   'corr_changed', 'corr_withdrawn', 'corr_restored', 'corr_pending', 'corr_earlier',
+   'chkTitle', 'chkIntro', 'chkPh', 'chkGo', 'chkFound1', 'chkFoundN', 'chkWhy', 'f_section', 'f_canon', 'f_title', 'f_gloss',
+   'chkGapTitle', 'chkGapBody', 'chkNear', 'chkSeedBody', 'chkSeedFile', 'chkSeedCopy', 'chkTooLong', 'chkNoTerms', 'chkUnreach', 'chkLoading'].forEach(k => {
     ok((html.match(new RegExp('\\b' + k + ':', 'g')) || []).length === 2, 'I18N key ' + k + ' in both en and zh');
   });
   ok(fs.existsSync(path.join(__dirname, 'docs', 'FOUNDING-BRIEF.md')), 'founding brief is in the repo');

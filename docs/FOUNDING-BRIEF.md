@@ -22,8 +22,8 @@ Citation URL: `https://openvehicle.dawnstudio.app/?ref=<id>` (URL = state). Mach
 ## Roadmap (one shippable slice at a time)
 1. **Done 2026-12-06** — first reference: `dawn.canon.gate-ratchet`, citable, live-checked against canon.
 2. **Done 2026-12-06** — every section of the public canon page as a reference (12; generated from the canon page by `build-refs.js`, not hand-copied), plus correction history: when canon changes a text, the ref records `{date, kind, old, note}` and quotes the new text (daily CI refresh, gated by the tests), and the citation shows the correction — live on the page even before the refresh.
-3. **Next** — claim check: paste a claim → canon answer with labels, or an honest 未有收錄 that is written to the ingest queue.
-4. API / MCP for AIs: the same check as one call (DawnSci oracles numbers, OpenVehicle oracles facts).
+3. **Done 2026-12-06** — claim check: paste a claim (`?claim=<text>`) → the canon reference(s) that speak to it, with truth label, quote, resolve-back link, live check and the exact words that matched; or an honest 未有收錄 that the visitor can file as an ingest seed (see *Write path* below).
+4. **Next** — API / MCP for AIs: the same check as one call (DawnSci oracles numbers, OpenVehicle oracles facts).
 5. Stable section anchors on the canon page itself (needs the dawn-studio site owner; today the resolve-back link uses a text fragment, which needs no change on their side).
 
 ## Dawn Platform Sync check
@@ -32,5 +32,17 @@ Citation URL: `https://openvehicle.dawnstudio.app/?ref=<id>` (URL = state). Mach
 3. Bridges: dawnstudio.app/canon (source), OpenCanon (sibling reader), Canon Explorer (reading room), DawnSci (numbers oracle).
 4. Rebuildable: three files and a JSON; Dawn wins on owning the canon itself.
 
+## Claim check (step 3) — how it decides
+- **Matching is word overlap, not a model.** `claimCheck` in `vehicle.js`: Chinese cut into overlapping two-character pieces (pieces made only of function characters such as 嘅 係 唔 dropped), English into words (stop words and the names every ref shares dropped). Each piece is weighted by how rare it is across the active refs. A ref matches when it shares ≥ 2 pieces covering ≥ 30 % of the claim's weight, or ≥ 4 pieces. One shared word is a near-miss → 未有收錄; the nearest ref is named only to explain the gap, never served as the answer. No paid API, no network, deterministic, tested offline with fixture claims (hit / near-miss / no-match).
+- **It finds canon's answer; it does not rule the claim.** A claim that contradicts canon still finds the canon section and shows canon's words; the reader judges.
+- **Canon owns the fact.** The check reads `/refs.json` (generated from canon) and runs the same live canon check per matched ref. No copy.
+
+## Write path (non-goal revisited, 2026-12-06)
+v1 said "no write path". The 未有收錄 → ingest seed promise needs one, so this is the explicit revision:
+- **Decision:** the visitor files the seed as a prefilled GitHub issue (issue form `.github/ISSUE_TEMPLATE/ingest-seed.yml`, title `[ingest seed] …`, seed JSON in the body) under **their own** GitHub account. The page also offers the seed as JSON to copy (for AIs).
+- **Why:** no server, no storage, no accounts, no secrets, no cost on OpenVehicle; spam and identity are GitHub's; every seed is public and linkable. A Pages Function + KV/D1 queue was rejected for v1: it adds a stored write surface (abuse, moderation, dev/prod split) before there is any demand signal.
+- **What a seed is:** a question for canon, not a fact. It enters canon only through canon's own gate, by a person. OpenVehicle never writes canon.
+- **Cost of the choice:** filing needs a GitHub account. Revisit (server-side queue) when seeds become common or step 4's API needs one.
+
 ## Non-goals (v1)
-No claim search, no write path, no accounts, no private canon exposure.
+No accounts, no stored writes on OpenVehicle (the only write is a visitor-filed GitHub issue, above), no private canon exposure.

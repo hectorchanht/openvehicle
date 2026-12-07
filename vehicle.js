@@ -195,7 +195,167 @@
       .catch(function () { return { state: 'unreachable', canon: null }; });
   }
 
-  var api = { HOME: HOME, LABELS: LABELS, refProblems: refProblems, findRef: findRef, citeUrl: citeUrl,
+  // ---------------------------------------------------------------- claim check
+  // Paste a claim -> which canon references speak to it, and exactly which words matched.
+  // No model, no network, no guess: plain word overlap, weighted by how rare a word is across
+  // the references, so the reason for every match can be shown and tested.
+  //  - Chinese text is cut into overlapping two-character pieces (no word list needed for
+  //    Cantonese); a piece made only of function characters (嘅 係 唔 …) is ignored.
+  //  - English text is cut into words; common words and the names every ref shares are ignored.
+  //  - A reference matches when it shares at least CLAIM_MIN_TERMS informative pieces with the
+  //    claim and they cover at least CLAIM_MIN_COVER of the claim's weight (or CLAIM_STRONG_TERMS
+  //    pieces regardless of cover). Anything less is an honest 未有收錄, never the nearest guess.
+  // It finds what canon says about a claim; it does not rule the claim true or false.
+  var CLAIM_MAX = 500, CLAIM_MIN_TERMS = 2, CLAIM_MIN_COVER = 0.3, CLAIM_STRONG_TERMS = 4, CLAIM_MAX_HITS = 3;
+  var ZH_FUNCTION = '嘅係唔咗嘢呢個一嗰就都會要先好咩佢我你哋喺同有冇啲咁嚟去得的了是在和與及或也但而之其以於為着住返埋晒緊過咪啦呀喎囉吖啊嗎吓';
+  var EN_STOP = ('a an and are as at be been but by can could did do does for from had has have he her his how i if in into ' +
+    'is it its me my no not of on or our she so than that the their them then there these they this those to too us ' +
+    'was we were what when where which who whom why will with would you your yours about all any also just only own same ' +
+    'such very more most other some each every dawn canon openvehicle say says said').split(' ');
+  var EN_STOP_SET = {}; EN_STOP.forEach(function (w) { EN_STOP_SET[w] = 1; });
+  var CJK = '\\u3400-\\u9fff\\uf900-\\ufaff';
+
+  function stem(w) {
+    if (w.length > 4 && /ies$/.test(w)) return w.slice(0, -3) + 'y';
+    if (/(ss|us|is)$/.test(w)) return w;
+    if (w.length > 3 && /s$/.test(w)) return w.slice(0, -1);
+    return w;
+  }
+
+  // Terms of a text, each with where it sits in the text: {text, terms: [{term, start, end}]}.
+  function claimTerms(text) {
+    var t = String(text == null ? '' : text);
+    if (t.normalize) t = t.normalize('NFKC');
+    var out = [], m;
+    var zh = new RegExp('[' + CJK + ']+', 'g');
+    while ((m = zh.exec(t))) {
+      var run = m[0];
+      for (var i = 0; i + 1 < run.length; i++) {
+        var bg = run.substr(i, 2);
+        if (ZH_FUNCTION.indexOf(bg[0]) !== -1 && ZH_FUNCTION.indexOf(bg[1]) !== -1) continue;
+        out.push({ term: bg, start: m.index + i, end: m.index + i + 2 });
+      }
+    }
+    var en = /[A-Za-z][A-Za-z0-9']*|[0-9]+/g;
+    while ((m = en.exec(t))) {
+      var w = m[0].toLowerCase().replace(/'s$/, '');
+      if (w.length < 3 || EN_STOP_SET[w]) continue;
+      out.push({ term: stem(w), start: m.index, end: m.index + m[0].length });
+    }
+    return { text: t, terms: out };
+  }
+
+  // Everything a ref may be matched on, by field: canon's own words first, then OpenVehicle's
+  // naming (en title, gloss). The id's shared prefix (dawn.canon) is not matched on.
+  function refFields(r) {
+    var name = String(r.id || '').split('.').slice(2).join(' ').replace(/-/g, ' ');
+    return [
+      { field: 'section', text: (r.source && r.source.section) || '' },
+      { field: 'canon', text: r.value || '' },
+      { field: 'title', text: ((r.title && r.title.en) || '') + ' ' + name },
+      { field: 'gloss', text: (r.gloss && r.gloss.en) || '' }
+    ];
+  }
+
+  function termSet(text) {
+    var s = {};
+    claimTerms(text).terms.forEach(function (x) { s[x.term] = 1; });
+    return s;
+  }
+
+  // Join matched pieces back into the claim's own words for display: overlapping Chinese
+  // pieces merge into one phrase ("過閘入冊"), English words stay words.
+  function phrases(text, spans) {
+    spans = spans.slice().sort(function (a, b) { return a.start - b.start; });
+    var out = [], cur = null;
+    spans.forEach(function (s) {
+      if (cur && s.start < cur.end) { cur.end = Math.max(cur.end, s.end); return; }
+      if (cur) out.push(cur);
+      cur = { start: s.start, end: s.end };
+    });
+    if (cur) out.push(cur);
+    var seen = {};
+    return out.map(function (s) { return text.slice(s.start, s.end); })
+      .filter(function (p) { var k = p.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; });
+  }
+
+  // reg: the refs.json registry; claim: free text. Returns
+  //  { claim, state: 'found' | 'none' | 'empty' | 'too-long', terms, hits: [{id, ref, score, cover, terms,
+  //    words, fields: {section|canon|title|gloss: [phrases]}}], near: {id, words} | null }
+  // `near` only explains a 未有收錄 (what little overlapped); it is never served as an answer.
+  function claimCheck(reg, claim) {
+    var raw = String(claim == null ? '' : claim).trim();
+    var res = { claim: raw, state: 'empty', terms: [], hits: [], near: null };
+    if (!raw) return res;
+    if (raw.length > CLAIM_MAX) { res.state = 'too-long'; return res; }
+    var c = claimTerms(raw), uniq = {};
+    c.terms.forEach(function (x) { (uniq[x.term] = uniq[x.term] || []).push(x); });
+    var terms = Object.keys(uniq);
+    res.terms = terms;
+    res.state = 'none';
+    var refs = ((reg && reg.refs) || []).filter(function (r) { return !r.withdrawn && refProblems(r).length === 0; });
+    if (!terms.length || !refs.length) return res;
+    var docs = refs.map(function (r) {
+      var f = {};
+      refFields(r).forEach(function (x) { f[x.field] = termSet(x.text); });
+      return { ref: r, fields: f };
+    });
+    var n = docs.length, weight = {};
+    terms.forEach(function (t) {
+      var df = docs.filter(function (d) { for (var k in d.fields) if (d.fields[k][t]) return true; return false; }).length;
+      weight[t] = Math.log(1 + n / (df || 1)); // a word no ref has still counts against cover
+    });
+    var total = terms.reduce(function (s, t) { return s + weight[t]; }, 0);
+    var scored = docs.map(function (d) {
+      var got = [], fields = {}, w = 0, spans = [];
+      terms.forEach(function (t) {
+        var where = [];
+        for (var k in d.fields) if (d.fields[k][t]) where.push(k);
+        if (!where.length) return;
+        got.push(t); w += weight[t]; spans = spans.concat(uniq[t]);
+        where.forEach(function (k) { (fields[k] = fields[k] || []).push(t); });
+      });
+      var fw = {};
+      Object.keys(fields).forEach(function (k) {
+        var sp = []; fields[k].forEach(function (t) { sp = sp.concat(uniq[t]); });
+        fw[k] = phrases(c.text, sp);
+      });
+      return { id: d.ref.id, ref: d.ref, score: Math.round(w * 1000) / 1000, cover: total ? Math.round(w / total * 1000) / 1000 : 0,
+        terms: got, words: phrases(c.text, spans), fields: fw };
+    }).sort(function (a, b) { return b.score - a.score || (a.id < b.id ? -1 : 1); });
+    var pass = scored.filter(function (s) {
+      return s.terms.length >= CLAIM_STRONG_TERMS || (s.terms.length >= CLAIM_MIN_TERMS && s.cover >= CLAIM_MIN_COVER);
+    });
+    if (pass.length) {
+      var best = pass[0].score;
+      res.hits = pass.filter(function (s) { return s.score >= best * 0.5; }).slice(0, CLAIM_MAX_HITS);
+      res.state = 'found';
+    } else if (scored[0] && scored[0].terms.length) {
+      res.near = { id: scored[0].id, words: scored[0].words };
+    }
+    return res;
+  }
+
+  // The 未有收錄 gap as an ingest seed. OpenVehicle stores nothing: the seed is a prefilled
+  // GitHub issue the visitor files under their own account (issue form .github/ISSUE_TEMPLATE/
+  // ingest-seed.yml), plus the same seed as JSON for AIs. A seed is a question for canon, not a
+  // fact: it enters canon only through canon's own gate.
+  var SEED_REPO = 'https://github.com/hectorchanht/openvehicle';
+  function claimUrl(claim) { return HOME + '?claim=' + encodeURIComponent(claim); }
+  function ingestSeed(reg, result, date) {
+    return { kind: 'ingest-seed', claim: result.claim, state: result.state, checked: date,
+      registry: { url: HOME + 'refs.json', updated: (reg && reg.updated) || null,
+        refs: ((reg && reg.refs) || []).filter(function (r) { return !r.withdrawn; }).length },
+      near: result.near, cite: claimUrl(result.claim) };
+  }
+  function seedIssueUrl(seed) {
+    var title = '[ingest seed] ' + (seed.claim.length > 80 ? seed.claim.slice(0, 79) + '…' : seed.claim);
+    return SEED_REPO + '/issues/new?template=ingest-seed.yml&title=' + encodeURIComponent(title) +
+      '&claim=' + encodeURIComponent(seed.claim) + '&seed=' + encodeURIComponent(JSON.stringify(seed, null, 2));
+  }
+
+  var api = { HOME: HOME, claimCheck: claimCheck, claimTerms: claimTerms, ingestSeed: ingestSeed, seedIssueUrl: seedIssueUrl,
+    claimUrl: claimUrl, CLAIM_MAX: CLAIM_MAX, SEED_REPO: SEED_REPO, LABELS: LABELS, refProblems: refProblems, findRef: findRef, citeUrl: citeUrl,
     canonSection: canonSection, canonSections: canonSections, checkAgainstCanon: checkAgainstCanon,
     liveCheck: liveCheck, decode: decode, fingerprint: fingerprint, applyCanon: applyCanon, resolveUrl: resolveUrl,
     CANON_URL: CANON_URL, esc: esc, correctionsHtml: correctionsHtml };

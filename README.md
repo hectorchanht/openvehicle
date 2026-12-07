@@ -6,7 +6,8 @@ Live: https://openvehicle.dawnstudio.app/ · Founding brief: [docs/FOUNDING-BRIE
 
 ## Files
 - `index.html` — the page (EN / 繁中): the reference card and the list of all references (both generated blocks).
-- `vehicle.js` — core: reads canon sections, validates refs, applies canon changes as corrections, builds citation URLs, checks a ref against the live canon page. No dependencies.
+- `vehicle.js` — core: reads canon sections, validates refs, applies canon changes as corrections, builds citation URLs, checks a ref against the live canon page, and the claim check (`claimCheck`: claim → matching refs with the words that matched, or 未有收錄 + ingest seed). No dependencies.
+- `.github/ISSUE_TEMPLATE/ingest-seed.yml` — the issue form a 未有收錄 seed is filed through (by the visitor, under their own account).
 - `build-refs.js` — the generator: `node build-refs.js` reads https://dawnstudio.app/canon and writes `refs.json` + the page's generated blocks; `--check` only reports; `--canon <file>` reads a saved page.
 - `sections.json` — OpenVehicle's own naming per canon heading: ref id, English title, English gloss (with the fingerprint of the text it translates). Never canon values.
 - `refs.json` — the reference registry (also the machine-readable API at `/refs.json`).
@@ -21,4 +22,7 @@ Live: https://openvehicle.dawnstudio.app/ · Founding brief: [docs/FOUNDING-BRIE
 - A gloss is only served while it translates the exact quoted text.
 - The generated card and list on the page match `refs.json` (no drift), and STATUS tells the truth (its count == active refs).
 
+- Claim check: a ref matches only on ≥ 2 shared informative words (≥ 30 % of the claim's weight) or ≥ 4; one shared word is 未有收錄, never a guess (fixture claims: hit / near-miss / no-match). Every active ref is found by its own opening words.
+
 Cite a fact: `https://openvehicle.dawnstudio.app/?ref=dawn.canon.gate-ratchet`
+Check a claim: `https://openvehicle.dawnstudio.app/?claim=學校係完全免費`
