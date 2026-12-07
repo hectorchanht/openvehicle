@@ -313,6 +313,14 @@ V.liveCheck(good, () => Promise.reject(new Error('down'))).then(r => {
     ok((html.match(new RegExp('\\b' + k + ':', 'g')) || []).length === 2, 'I18N key ' + k + ' in both en and zh');
   });
   ok(fs.existsSync(path.join(__dirname, 'docs', 'FOUNDING-BRIEF.md')), 'founding brief is in the repo');
+  // OpenCanon shared read client (OpenCanon step 3): the registry status line reads through the ONE client
+  ok(html.includes('var OPENCANON = "https://opencanon.dawnstudio.app/v1/canon.mjs"') && /import\(OPENCANON\)/.test(html), 'registry line imports the shared OpenCanon client from its versioned URL');
+  ok(/C\.read\("registry"\)/.test(html) && /x\.C\.product\(res\.value, SELF\)/.test(html) && /SELF = "openvehicle"/.test(html), 'registry line uses the client\'s read() + product() for its own entry (no private matcher)');
+  ok(!/function parseRegistry|dawnstudio\.app\/products\.json/.test(html) && !fs.existsSync(path.join(__dirname, 'canon.js')) && !fs.existsSync(path.join(__dirname, 'canon.mjs')), 'no copy of the OpenCanon client in this repo');
+  ok(/\.catch\(function\(e\)\{ return \{ r: \{ ok: false/.test(html) && /data-oc="retry"/.test(html) && /class="regline"[^>]*aria-busy="true"/.test(html), 'registry line: failed import is shown (unreachable + retry), skeleton while reading');
+  ok(/\.pill\[data-state="listed"\]/.test(html) && /window\.OVReg\.paint\(\)/.test(html), 'registry pill has its own state style and repaints on language switch');
+  ['oc_reading', 'oc_retry', 'oc_unreach', 'oc_line', 'oc_err', 'oc_missing', 'oc_st_live', 'oc_st_trial', 'oc_st_building', 'oc_st_gelled'].forEach(k =>
+    ok((html.match(new RegExp('\\b' + k + ':', 'g')) || []).length === 2, 'I18N key ' + k + ' in both en and zh'));
 
   // --- live canon seam ---------------------------------------------------------------
   if (process.env.OFFLINE === '1') { console.log('(live canon check skipped: OFFLINE=1)'); return; }

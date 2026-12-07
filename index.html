@@ -112,6 +112,13 @@ footer .links{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .ref.is-unknown dl,.ref.is-unknown .gloss{display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.pill[data-state="checking"] i{animation:none}}
+.pill[data-state="listed"]{color:#e3d4ff;border-color:#7a5cc4;background:#1b1430}
+.regline{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+.regline [data-oc="text"]{color:var(--muted);font-size:.92rem;flex:1 1 18em;min-width:0;overflow-wrap:break-word}
+.regline [data-oc="text"] a{color:var(--text);text-underline-offset:3px}
+.regline .skel{display:block;width:min(24em,100%);margin:0}
+.regline button{min-height:34px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--text);font:600 .85rem var(--sans);cursor:pointer}
+.regline button:focus-visible{outline:2px solid var(--accent-soft);outline-offset:3px}
 .claim-form{display:grid;gap:10px;margin:12px 0 14px}
 .claim-form textarea{width:100%;min-height:92px;resize:vertical;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);color:var(--text);font:1.05rem/1.55 var(--sans);caret-color:var(--accent-soft)}
 .claim-form textarea::placeholder{color:#8f8981}
@@ -260,6 +267,7 @@ mark{background:rgba(255,138,61,.22);color:inherit;border-radius:3px;padding:0 2
       <h3 data-i18n="statusTitle">STATUS</h3>
       <p class="big" data-i18n="statusLine">12 references live — every canon section on the rails, with correction history; claim check live; API + MCP for AIs live (2026-12-06) / canon 每一節已上路軌</p>
       <p data-i18n="statusBody">Every section of the public canon (12) is a reference, generated from the canon page itself, citable at its own URL and checked against the live canon page on every load. When canon changes a text, the reference keeps the old text in its correction history and quotes the new one; the daily refresh records it, and until then the page shows canon's new text live. Claim check is live: paste a claim and see which references speak to it and which words matched — or an honest 未有收錄, which you can file as an ingest seed (a prefilled GitHub issue under your own account; OpenVehicle stores nothing). For AIs the same check is one call: GET /api/check?claim=… or /api/ref?id=…, or the remote MCP server at /mcp (tools check_claim and get_reference) — same matcher as this page, live-checked against canon, free, no key, nothing stored; /llms.txt has the recipe. For numbers, ask DawnSci. Stable anchors on the canon page itself are next. Nothing else here is presented as finished.</p>
+      <div class="regline" data-oc="reg" aria-live="polite" aria-busy="true"><span class="pill" data-state="checking" role="status"><i aria-hidden="true"></i><span data-oc="pill">Reading the Dawn registry</span></span><span data-oc="text"><span class="skel" aria-hidden="true"></span></span><button type="button" data-oc="retry" hidden>Read again</button></div>
     </div>
   </section>
 
@@ -318,6 +326,11 @@ var I18N = {
     refCopy:"Copy citation link", refCopied:"Copied", refNone:"None yet",
     refGloss:"English gloss (OpenVehicle's translation, not canon): ",
     refMachine:"For AIs and tools: the same references as JSON at",
+    oc_reading:"Reading the Dawn registry", oc_retry:"Read again", oc_unreach:"Registry unreachable",
+    oc_line:"OpenVehicle in the Dawn product registry: {desc} Read live through the shared OpenCanon client.",
+    oc_err:"Could not read the Dawn product registry through OpenCanon ({err}). No status is shown in its place — nothing cached, nothing made up.",
+    oc_missing:"the registry has no entry for openvehicle",
+    oc_st_live:"Live", oc_st_trial:"Trial", oc_st_building:"Building", oc_st_gelled:"Gelled",
     st_checking:"Checking against canon", st_match:"Matches canon now", st_changed:"Canon has changed — showing canon's new text", st_missing:"No longer in canon — follow the link", st_unreachable:"Canon unreachable — not verified", st_unknown:"未有收錄 — no such reference yet",
     footStudio:"Dawn Studio · Independent software." },
   zh: { hall:"· Dawn Studio",
@@ -360,6 +373,11 @@ var I18N = {
     refCopy:"複製引用連結", refCopied:"已複製", refNone:"暫時冇",
     refGloss:"English gloss（OpenVehicle 嘅翻譯，唔係 canon）：",
     refMachine:"畀 AI 同工具：同一批 reference 嘅 JSON 喺",
+    oc_reading:"讀緊 Dawn 名冊", oc_retry:"再讀一次", oc_unreach:"讀唔到名冊",
+    oc_line:"OpenVehicle 喺 Dawn 產品名冊：{desc} 經共用嘅 OpenCanon client 即場讀出。",
+    oc_err:"經 OpenCanon 讀唔到 Dawn 產品名冊（{err}）。呢度唔顯示任何狀態 —— 唔用舊值，唔作。",
+    oc_missing:"名冊冇 openvehicle 條目",
+    oc_st_live:"已上線", oc_st_trial:"試玩", oc_st_building:"建造中", oc_st_gelled:"已定案",
     st_checking:"同 canon 核對緊", st_match:"而家同 canon 一致", st_changed:"canon 已改 —— 顯示緊 canon 新字", st_missing:"canon 已冇呢節 —— 跟連結睇", st_unreachable:"連唔到 canon —— 未核實", st_unknown:"未有收錄 —— 未有呢條 reference",
     footStudio:"Dawn Studio · 獨立軟件。" }
 };
@@ -374,6 +392,7 @@ function apply(){
   for (var j=0;j<lb.length;j++) lb[j].setAttribute("aria-pressed", lb[j].getAttribute("data-lang") === lang ? "true" : "false");
   if (window.OVRef) window.OVRef.paint();
   if (window.OVClaim) window.OVClaim.paint();
+  if (window.OVReg) window.OVReg.paint();
 }
 var btns = document.querySelectorAll(".lang-switch button");
 for (var b=0;b<btns.length;b++) btns[b].addEventListener("click", function(){ lang = this.getAttribute("data-lang"); apply(); });
@@ -563,6 +582,46 @@ apply();
   fetch("/refs.json", { cache: "no-store" }).then(function(r){ if (!r.ok) throw new Error("refs " + r.status); return r.json(); })
     .then(function(r){ reg = r; show(wantedId()); claimFromUrl(); })
     .catch(function(){ state = "unreachable"; regFailed = true; paint(); claimPaint(); });
+})();
+</script>
+<script>
+/* Registry status through the SHARED OpenCanon read client — one client for every Dawn site
+ * (https://opencanon.dawnstudio.app/v1/canon.mjs). Never a copy here: OpenVehicle only imports it.
+ * States: reading (skeleton) / listed (registry entry) / unreachable (error + Read again, no stale value). */
+(function(){
+  var OPENCANON = "https://opencanon.dawnstudio.app/v1/canon.mjs", SELF = "openvehicle";
+  var box = document.querySelector('[data-oc="reg"]'); if (!box) return;
+  var pill = box.querySelector(".pill"), pillT = box.querySelector('[data-oc="pill"]'), text = box.querySelector('[data-oc="text"]'), retry = box.querySelector('[data-oc="retry"]');
+  var res = null, entry = null, statuses = null;
+  function t(k){ return I18N[lang][k] || I18N.en[k] || k; }
+  function paint(){
+    var s = !res ? "checking" : entry ? "listed" : "unreachable";
+    pill.setAttribute("data-state", s); box.setAttribute("aria-busy", s === "checking" ? "true" : "false");
+    retry.hidden = s !== "unreachable"; retry.textContent = t("oc_retry");
+    if (s === "checking") { pillT.textContent = t("oc_reading"); text.innerHTML = '<span class="skel" aria-hidden="true"></span>'; return; }
+    text.textContent = "";
+    if (s === "listed") {
+      pillT.textContent = t("oc_st_" + entry.status) !== "oc_st_" + entry.status ? t("oc_st_" + entry.status) : entry.status;
+      var parts = t("oc_line").split("OpenCanon");
+      text.appendChild(document.createTextNode(parts[0].replace("{desc}", lang === "zh" ? entry.descZh : entry.descEn)));
+      var a = document.createElement("a"); a.href = "https://opencanon.dawnstudio.app/"; a.textContent = "OpenCanon"; text.appendChild(a);
+      text.appendChild(document.createTextNode(parts.slice(1).join("OpenCanon")));
+      pill.title = statuses[entry.status] || "";
+    } else {
+      pillT.textContent = t("oc_unreach");
+      text.textContent = t("oc_err").replace("{err}", res.ok ? t("oc_missing") : res.error);
+    }
+  }
+  function load(){
+    res = null; entry = null; paint();
+    import(OPENCANON)
+      .then(function(C){ return C.read("registry").then(function(r){ return { r: r, C: C }; }); })
+      .catch(function(e){ return { r: { ok: false, error: "shared client did not load: " + (e && e.message || e) } }; })
+      .then(function(x){ res = x.r; if (res.ok) { statuses = res.value.statuses; entry = x.C.product(res.value, SELF); } paint(); });
+  }
+  retry.addEventListener("click", load);
+  window.OVReg = { paint: paint };
+  load();
 })();
 </script>
 <!-- Dawn Analytics (PostHog, anonymous, opt-out in footer/settings) -->
