@@ -15,6 +15,23 @@ jobs:
         with:
           node-version: 20
       - run: node test.js
+  # Live smoke: the deployed API + MCP (Cloudflare Pages: main -> production, any other branch ->
+  # its preview at <branch>.openvehicle.pages.dev) must answer exactly what vehicle.js claimCheck
+  # answers on the deployed refs.json, every hit live-checked `match`. Waits for this commit.
+  smoke:
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: smoke the deployed endpoint
+        run: |
+          if [ "$GITHUB_REF_NAME" = "main" ]; then BASE=https://openvehicle.dawnstudio.app
+          else BASE="https://$(echo "$GITHUB_REF_NAME" | tr 'A-Z' 'a-z' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g' | cut -c1-28 | sed -E 's/-+$//').openvehicle.pages.dev"; fi
+          node smoke.js "$BASE" "$GITHUB_SHA"
   # Daily refresh: regenerate refs from the live canon page. A changed canon text becomes a
   # recorded correction; the full test suite gates the commit. A new unnamed section, a
   # vanished page or any failing test stops here (red run, nothing pushed).
@@ -38,3 +55,5 @@ jobs:
           git add refs.json index.html
           git commit -m "refs: canon changed — corrections recorded ($(date -u +%F))"
           git push
+      - name: smoke the production API + MCP
+        run: node smoke.js https://openvehicle.dawnstudio.app

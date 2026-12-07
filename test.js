@@ -170,6 +170,100 @@ ok(V.canonSections(fixture('x') + crystals).map(s => s.section).join('|') === 'O
   });
 })();
 
+// --- API / MCP for AIs (answer.js + functions/): the same claimCheck, one call ------------------
+// Fail-if-broken: the API's match part must equal vehicle.js claimCheck on the fixture claims
+// (hit / near-miss / no-match), through the core, the HTTP handler and the MCP tool alike.
+const A = require('./answer.js');
+function apiTests() {
+  const mk = (id, zh, en, value) => ({ id, label: 'canon', title: { en, zh }, value, valueLang: 'zh-Hant',
+    source: { url: V.CANON_URL, section: zh, owner: 'fixture' }, resolve: V.resolveUrl(zh), taken: '2026-12-06', corrections: [] });
+  const fx = { updated: '2026-12-06', refs: [
+    mk('dawn.canon.gate-ratchet', 'Gate + Ratchet', 'Gate + Ratchet', 'Gate：入口嗰道閘 — 咩入得嚟，要過證明關先算。Ratchet：入咗嚟嘅好嘢，鎖死，只准向前，唔准倒退。'),
+    mk('dawn.canon.open-school', 'Open School', 'Open School', '一間俾所有人（3 歲到 90 歲）嘅學校：完全免費、冇廣告、唔抽水。'),
+    Object.assign(mk('dawn.canon.old', '舊節', 'Old section', '退休金計劃每年派息。'), { withdrawn: '2026-12-05' })
+  ] };
+  const canonPage = (edit) => '<main>' + fx.refs.filter(r => !r.withdrawn).map(r => '<h2>' + r.source.section + '</h2>\n<p>' + (edit ? edit(r) : r.value) + '</p>').join('\n') + '</main>';
+  const canonFetch = (page) => () => { return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(page) }); };
+  const strip = (o) => JSON.parse(JSON.stringify(o, (k, v) => k === 'checked' ? undefined : v));
+  const FIX = [['hit', '學校係完全免費、冇廣告'], ['hit2', 'Gate 鎖死 只准向前 唔准倒退 Open School 冇廣告'], ['near-miss', 'The gate at the airport closes at 9pm'],
+    ['no-match', 'What is the capital of France?'], ['withdrawn', '退休金計劃每年派息']];
+  const env = (reg) => ({ CF_PAGES_COMMIT_SHA: 'testsha', ASSETS: { fetch: (req) => {
+    ok(new URL(req.url).pathname === '/refs.json', 'API reads the deployment\'s own /refs.json (no copy)');
+    return Promise.resolve(new Response(JSON.stringify(reg), { headers: { 'content-type': 'application/json' } })); } } });
+  const call = (kind, url, init, reg, f) => A.handle(kind, new Request('https://ov.test' + url, init), env(reg || fx), f || canonFetch(canonPage()));
+  const rpc = (body, reg, f) => call('mcp', '/mcp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }, reg, f);
+
+  return Promise.all(FIX.map(([kind, claim]) => {
+    const c = V.claimCheck(fx, claim);
+    const cnt = { n: 0 }, counted = () => { cnt.n++; return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(canonPage()) }); };
+    return A.check(fx, claim, { fetch: counted }).then(a => {
+      ok(a.state === c.state && a.state === (kind.startsWith('hit') ? 'found' : 'none'), 'API ' + kind + ': state == claimCheck (' + a.state + ')');
+      ok(JSON.stringify(a.hits.map(h => h.id)) === JSON.stringify(c.hits.map(h => h.id)), 'API ' + kind + ': same hits, same order as claimCheck');
+      ok(a.hits.every((h, i) => JSON.stringify(h.matched) === JSON.stringify({ words: c.hits[i].words, fields: c.hits[i].fields, terms: c.hits[i].terms, score: c.hits[i].score, cover: c.hits[i].cover })),
+        'API ' + kind + ': matched words/fields/score == claimCheck');
+      ok(JSON.stringify(a.near) === JSON.stringify(c.near), 'API ' + kind + ': near == claimCheck');
+      ok(a.hits.every(h => { const r = V.findRef(fx, h.id); return h.value === r.value && h.resolve === r.resolve && h.cite === V.citeUrl(h.id) && h.label === r.label; }),
+        'API ' + kind + ': each hit carries value, label, resolve, cite from the registry');
+      ok(a.hits.every(h => h.live.state === 'match') && (a.hits.length ? cnt.n === 1 : cnt.n === 0), 'API ' + kind + ': live check per hit, one canon read per call (' + cnt.n + ')');
+      ok(a.state === 'found' ? a.seed === null : (a.seed && a.seed.kind === 'ingest-seed' && a.seed.claim === claim && /\/issues\/new\?template=ingest-seed\.yml/.test(a.seed.file)),
+        'API ' + kind + ': seed only for 未有收錄, with the issue-form link');
+      // the same answer over HTTP and over MCP
+      return Promise.all([
+        call('check', '/api/check?claim=' + encodeURIComponent(claim)).then(r => r.json().then(j => [r, j])),
+        rpc({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'check_claim', arguments: { claim } } }).then(r => r.json())
+      ]).then(([[r, j], m]) => {
+        ok(r.status === 200 && r.headers.get('access-control-allow-origin') === '*' && r.headers.get('x-openvehicle-version') === 'testsha', 'HTTP ' + kind + ': 200, CORS *, version header');
+        ok(JSON.stringify(strip(j)) === JSON.stringify(strip(a)), 'HTTP /api/check ' + kind + ' == core answer');
+        ok(m.id === 7 && m.result && !m.result.isError && JSON.stringify(strip(m.result.structuredContent)) === JSON.stringify(strip(a)) &&
+          JSON.stringify(strip(JSON.parse(m.result.content[0].text))) === JSON.stringify(strip(a)), 'MCP check_claim ' + kind + ' == core answer (structured + text)');
+      });
+    });
+  })).then(() => Promise.all([
+    // live check is honest: changed canon -> changed + canon's new text; down -> unreachable; never "match"
+    A.check(fx, FIX[0][1], { fetch: canonFetch(canonPage(r => r.value.replace('完全免費', '收少少錢'))) }).then(a =>
+      ok(a.hits[0].live.state === 'changed' && /收少少錢/.test(a.hits[0].live.canonNow), 'API: canon changed → live changed with canon\'s new text')),
+    A.check(fx, FIX[0][1], { fetch: () => Promise.reject(new Error('down')) }).then(a => ok(a.hits[0].live.state === 'unreachable', 'API: canon down → unreachable, not match')),
+    A.check(fx, FIX[0][1], { fetch: canonFetch(canonPage()), live: false }).then(a => ok(a.hits[0].live.state === 'skipped', 'API live=0 → skipped (stated, not faked)')),
+    call('check', '/api/check?claim=').then(r => r.json().then(j => ok(r.status === 400 && j.state === 'empty', 'HTTP empty claim → 400 empty'))),
+    call('check', '/api/check?claim=' + 'x'.repeat(V.CLAIM_MAX + 1)).then(r => r.json().then(j => ok(r.status === 400 && j.state === 'too-long', 'HTTP over-long claim → 400 too-long'))),
+    call('ref', '/api/ref?id=dawn.canon.gate-ratchet').then(r => r.json().then(j =>
+      ok(r.status === 200 && j.state === 'found' && j.ref.value === fx.refs[0].value && j.cite === V.citeUrl('dawn.canon.gate-ratchet') && j.live.state === 'match', 'HTTP /api/ref → reference + live match'))),
+    call('ref', '/api/ref?id=dawn.canon.old').then(r => r.json().then(j =>
+      ok(r.status === 200 && j.ref.withdrawn === '2026-12-05' && j.live.state === 'missing', 'HTTP /api/ref withdrawn → still resolves, live says missing'))),
+    call('ref', '/api/ref?id=dawn.canon.nope').then(r => r.json().then(j => ok(r.status === 404 && j.state === 'none', 'HTTP /api/ref unknown → 404 none (未有收錄)'))),
+    A.handle('check', new Request('https://ov.test/api/check?claim=x'), { ASSETS: { fetch: () => Promise.resolve(new Response('', { status: 500 })) } }).then(r =>
+      ok(r.status === 503, 'registry unreachable → 503, never an empty "none"')),
+    call('check', '/api/check', { method: 'OPTIONS' }).then(r => ok(r.status === 204 && r.headers.get('access-control-allow-origin') === '*', 'CORS preflight → 204')),
+    // MCP protocol seams
+    rpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 't', version: '0' } } }).then(r => r.json()).then(j =>
+      ok(j.result.protocolVersion === '2025-03-26' && j.result.capabilities.tools && j.result.serverInfo.name === 'openvehicle' && /dawnsci\.dawnstudio\.app/.test(j.result.instructions), 'MCP initialize: negotiates version, tools capability, names DawnSci')),
+    rpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '1999-01-01' } }).then(r => r.json()).then(j => ok(j.result.protocolVersion === A.PROTOCOLS[0], 'MCP initialize: unknown version → latest supported')),
+    rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' }).then(r => r.json()).then(j =>
+      ok(j.result.tools.map(t => t.name).join() === 'check_claim,get_reference' && j.result.tools.every(t => t.inputSchema.type === 'object' && t.annotations.readOnlyHint) &&
+        /dawnsci\.dawnstudio\.app/.test(j.result.tools[0].description), 'MCP tools/list: check_claim + get_reference, read-only, DawnSci named')),
+    rpc({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_reference', arguments: { id: 'dawn.canon.open-school' } } }).then(r => r.json()).then(j =>
+      ok(j.result.structuredContent.ref.id === 'dawn.canon.open-school' && j.result.structuredContent.live.state === 'match', 'MCP get_reference → reference + live check')),
+    rpc({ jsonrpc: '2.0', method: 'notifications/initialized' }).then(r => ok(r.status === 202, 'MCP notification → 202, no body')),
+    rpc({ jsonrpc: '2.0', id: 4, method: 'resources/list' }).then(r => r.json()).then(j => ok(j.error && j.error.code === -32601, 'MCP unknown method → -32601')),
+    rpc({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'nope', arguments: {} } }).then(r => r.json()).then(j => ok(j.error && j.error.code === -32602, 'MCP unknown tool → -32602')),
+    call('mcp', '/mcp', { method: 'POST', body: '{oops' }).then(r => r.json().then(j => ok(r.status === 400 && j.error.code === -32700, 'MCP bad JSON → -32700'))),
+    call('mcp', '/mcp', { method: 'GET' }).then(r => ok(r.status === 405 && /POST/.test(r.headers.get('allow')), 'MCP GET → 405 (no SSE stream), Allow: POST')),
+    // the Pages Functions are thin wrappers over answer.js: no second matcher anywhere
+    Promise.all(['functions/api/check.js', 'functions/api/ref.js', 'functions/mcp.js'].map(f => import(path.join(__dirname, f)).then(m => [f, m]))).then(ms => {
+      ms.forEach(([f, m]) => ok(typeof m.onRequest === 'function' && /answer\.js'/.test(fs.readFileSync(path.join(__dirname, f), 'utf8')), f + ' wraps answer.js'));
+      return ms[0][1].onRequest({ request: new Request('https://ov.test/api/check?claim=' + encodeURIComponent(FIX[2][1]) + '&live=0'), env: env(fx) })
+        .then(r => r.json()).then(j => ok(j.state === 'none' && j.near.id === 'dawn.canon.gate-ratchet', 'functions/api/check.js answers through answer.js'));
+    }),
+    Promise.resolve().then(() => {
+      const src = fs.readFileSync(path.join(__dirname, 'answer.js'), 'utf8');
+      ok(/V\.claimCheck\(reg, claim\)/.test(src) && /V\.liveCheck\(/.test(src) && !/function claimTerms|function stem|new RegExp/.test(src), 'answer.js uses vehicle.js claimCheck/liveCheck, defines no matcher of its own');
+      const llms = fs.readFileSync(path.join(__dirname, 'llms.txt'), 'utf8');
+      ok(/\/api\/check\?claim=/.test(llms) && /\/api\/ref\?id=/.test(llms) && /\/mcp/.test(llms) && /https:\/\/dawnsci\.dawnstudio\.app\//.test(llms), 'llms.txt documents API + MCP and names DawnSci (sibling bridge)');
+      ok(/<link rel="alternate" type="text\/plain" href="\/llms\.txt"/.test(html), 'page links llms.txt');
+    })
+  ]));
+}
+
 // liveCheck never throws: network failure is a visible state
 V.liveCheck(good, () => Promise.reject(new Error('down'))).then(r => {
   ok(r.state === 'unreachable', 'network failure → unreachable');
@@ -203,9 +297,12 @@ V.liveCheck(good, () => Promise.reject(new Error('down'))).then(r => {
   ok(!/correction history and the API for AIs are not built yet/i.test(html) && !/Claim check、更正歷史同 AI 用嘅 API 未做/.test(html), 'STATUS no longer claims correction history is unbuilt');
   ok((html.match(/<strong>Done<\/strong> — every canon section/g) || []).length === 2 && /<strong>已完成<\/strong> — canon 每一節/.test(html), 'ROADMAP marks step 2 done (static, en, zh)');
   ok((html.match(/<strong>Done<\/strong> — claim check/g) || []).length === 2 && /<strong>已完成<\/strong> — Claim check/.test(html), 'ROADMAP marks step 3 (claim check) done (static, en, zh)');
-  ok((html.match(/<strong>Next<\/strong> — API \/ MCP for AIs/g) || []).length === 2 && /<strong>下一步<\/strong> — API \/ MCP/.test(html), 'ROADMAP names API / MCP as next');
+  ok((html.match(/<strong>Done<\/strong> — API \/ MCP for AIs/g) || []).length === 2 && /<strong>已完成<\/strong> — API \/ MCP/.test(html), 'ROADMAP marks step 4 (API / MCP) done (static, en, zh)');
+  ok((html.match(/<strong>Next<\/strong> — stable section anchors/g) || []).length === 2 && /<strong>下一步<\/strong> — canon 頁本身嘅穩定/.test(html), 'ROADMAP names stable canon anchors as next');
+  ok(!/API \/ MCP for AIs is not built yet/.test(html) && !/AI 用嘅 API \/ MCP 未做/.test(html), 'STATUS no longer claims the API is unbuilt');
+  ok((html.match(/API \+ MCP for AIs live \(2026-12-06\)/g) || []).length === 2 && /AI 用嘅 API \+ MCP 已上線/.test(html), 'STATUS line says API + MCP is live');
   ok(!/Claim check and the API for AIs are not built yet/.test(html) && !/Claim check 同 AI 用嘅 API 未做/.test(html), 'STATUS no longer claims claim check is unbuilt');
-  ok((html.match(/claim check live \(2026-12-06\)/g) || []).length === 2, 'STATUS line says claim check is live');
+  ok((html.match(/claim check live;/g) || []).length === 2, 'STATUS line says claim check is live');
   ok(/<section class="block" id="check">/.test(html) && /data-claim="input"/.test(html) && /name="claim"/.test(html), 'page has the claim box (?claim= form)');
   ok(/V\.claimCheck\(reg, text\)/.test(html) && /V\.liveCheck\(h\.ref, canonFetch\)/.test(html), 'claim box uses vehicle.js claimCheck on refs.json + live canon check (no private copy)');
   ['refTitle', 'st_match', 'st_changed', 'st_unreachable', 'st_unknown', 'roadSteps', 'listTitle', 'listIntro',
@@ -230,7 +327,7 @@ V.liveCheck(good, () => Promise.reject(new Error('down'))).then(r => {
       ok(res.state === 'match', 'LIVE ' + r.id + ' matches ' + r.source.url + ' → ' + res.state + (res.canon ? ' | canon now: ' + res.canon : ''))
     )));
   }).catch(e => ok(false, 'LIVE canon reachable: ' + e.message));
-}).then(() => {
+}).then(apiTests).then(() => {
   console.log(passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
 });

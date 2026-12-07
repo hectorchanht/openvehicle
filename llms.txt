@@ -1,0 +1,24 @@
+# OpenVehicle
+
+> The reference rails of Dawn canon (dawnstudio.app/canon): every canon fact citable, with source, live check and correction history — and a claim check that answers from canon or says 未有收錄 (not yet in canon), never a guess. OpenVehicle oracles facts; its sibling DawnSci oracles numbers.
+
+OpenVehicle finds what canon says about a claim; it does not rule the claim true or false. Canon owns every fact: each reference quotes canon verbatim and is checked against the live canon page. Free, no key, no account, CORS *, nothing stored.
+
+## One call for AIs
+
+- [Check a claim](https://openvehicle.dawnstudio.app/api/check?claim=%E5%AD%B8%E6%A0%A1%E4%BF%82%E5%AE%8C%E5%85%A8%E5%85%8D%E8%B2%BB): `GET /api/check?claim=<text>` → `{state: "found"|"none", hits: [{id, label, value, resolve, cite, matched: {words, fields}, live: {state}}], near, seed}`. `state: "none"` = 未有收錄: canon has not ruled; `seed` is an ingest seed a person may file (`seed.file`). Add `&live=0` to skip the live canon check. 400 for an empty or over-500-character claim.
+- [Resolve a citation](https://openvehicle.dawnstudio.app/api/ref?id=dawn.canon.gate-ratchet): `GET /api/ref?id=<dawn.…>` → `{state, ref, cite, live}`; 404 + `state: "none"` for an unknown id. Withdrawn references still resolve.
+- Remote MCP server: `https://openvehicle.dawnstudio.app/mcp` (Streamable HTTP, stateless, JSON responses; POST JSON-RPC). Tools: `check_claim {claim}`, `get_reference {id}` — the same answers as the two GETs.
+- `live.state`: `match` (canon still says this), `changed` (canon now says `canonNow` — canon wins), `missing` (section left the page), `unreachable` (canon could not be read; nothing is verified), `skipped` (live=0).
+
+## Data
+
+- [refs.json](https://openvehicle.dawnstudio.app/refs.json): every reference (one per canon section), generated from the canon page.
+- [vehicle.js](https://openvehicle.dawnstudio.app/vehicle.js): the matcher and live check, no dependencies — the page, the API and the MCP server all run this same code.
+- Citation URL: `https://openvehicle.dawnstudio.app/?ref=<id>` · claim URL: `https://openvehicle.dawnstudio.app/?claim=<text>`
+
+## Siblings
+
+- [DawnSci](https://dawnsci.dawnstudio.app/): numbers — physical constants and units, graded by primary source, refused when unverifiable. Ask OpenVehicle for facts in Dawn canon, DawnSci for numbers.
+- [Dawn canon](https://dawnstudio.app/canon): the source every reference quotes.
+- [Source code](https://github.com/hectorchanht/openvehicle) · [Founding brief](https://github.com/hectorchanht/openvehicle/blob/main/docs/FOUNDING-BRIEF.md)
