@@ -62,6 +62,11 @@ async function rpc(body) {
   ok((await rpc({ jsonrpc: '2.0', method: 'notifications/initialized' })).status === 202, 'MCP notification → 202');
   const tl = await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
   ok(tl.json && tl.json.result.tools.map(t => t.name).join() === 'check_claim,get_reference', 'MCP tools/list');
+  for (const [p, init] of [['/api/check?live=0&claim=ping', {}], ['/api/ref?live=0&id=dawn.canon.gate-ratchet', {}],
+    ['/mcp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'ping' }) }]]) {
+    const r = await fetch(base + p, init);
+    ok(r.headers.get('x-ratelimit-limit') === '60' && /^\d+$/.test(r.headers.get('x-ratelimit-remaining') || ''), p.split('?')[0] + ' runs behind the rate limit (x-ratelimit-limit ' + r.headers.get('x-ratelimit-limit') + ')');
+  }
   const llms = await fetch(base + '/llms.txt');
   ok(llms.ok && /dawnsci\.dawnstudio\.app/.test(await llms.text()), '/llms.txt served, names DawnSci');
   console.log(passed + ' passed, ' + failed + ' failed (' + base + ')');

@@ -10,6 +10,7 @@ Live: https://openvehicle.dawnstudio.app/ · Founding brief: [docs/FOUNDING-BRIE
 - `.github/ISSUE_TEMPLATE/ingest-seed.yml` — the issue form a 未有收錄 seed is filed through (by the visitor, under their own account).
 - `answer.js` — the API / MCP core: claim → `{state, hits, near, seed}` and ref id → reference + live check, built on `vehicle.js` `claimCheck` / `liveCheck` (no second matcher). Also the HTTP + MCP (JSON-RPC) handling.
 - `functions/api/check.js`, `functions/api/ref.js`, `functions/mcp.js` — Cloudflare Pages Functions, thin wrappers over `answer.js`: `GET /api/check?claim=`, `GET /api/ref?id=`, remote MCP at `/mcp`.
+- `functions/_middleware.js` → `ratelimit.js` — rate limit on every Pages Function: 60 requests / minute per client IP, the 61st answers 429 (JSON body, `Retry-After`). Two layers: in memory per isolate + a Cache API count per Cloudflare colo shared across isolates. Ported from OpenCanon `surfaces/ratelimit.js`.
 - Registry status line (STATUS card): OpenVehicle's own entry in the Dawn product registry, read live through the shared OpenCanon client (`import('https://opencanon.dawnstudio.app/v1/canon.mjs')`, `read('registry')` + `product()`); no copy of the client lives here. Unreachable is shown with a retry, never a stale status.
 - `llms.txt` — how an AI uses OpenVehicle (API, MCP, data) and its sibling DawnSci (numbers).
 - `smoke.js` — `node smoke.js <base-url> [sha]`: live smoke of a deployed API + MCP (CI after every push, against that push's preview or production).

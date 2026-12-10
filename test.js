@@ -265,6 +265,78 @@ function apiTests() {
   ]));
 }
 
+// --- rate limit: every Pages Function goes through functions/_middleware.js → ratelimit.js (ported from OpenCanon) ---
+// Each endpoint is driven exactly as Pages chains it: middleware → ctx.next() → the real functions/<endpoint>.js.
+const RL = require('./ratelimit.js');
+async function rateLimitTests() {
+  const mwSrc = fs.readFileSync(path.join(__dirname, 'functions', '_middleware.js'), 'utf8');
+  ok(/^import RL from '\.\.\/ratelimit\.js';$/m.test(mwSrc) && /^export const onRequest = RL\.middleware\(\);$/m.test(mwSrc), 'functions/_middleware.js applies the rate limit to every Pages Function');
+  ok(typeof (await import(path.join(__dirname, 'functions', '_middleware.js'))).onRequest === 'function', 'functions/_middleware.js loads and exports onRequest');
+  const listFns = (d) => fs.readdirSync(path.join(__dirname, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? listFns(d + '/' + e.name) : [d + '/' + e.name]);
+  ok(listFns('functions').sort().join() === 'functions/_middleware.js,functions/api/check.js,functions/api/ref.js,functions/mcp.js', 'functions/ holds only the middleware + the 3 endpoints (a new endpoint must be added to the rate-limit tests)');
+  ok(RL.MAX === 60 && RL.WINDOW_MS === 60000, 'rate limit: 60 per 60 s');
+  const reg = JSON.parse(fs.readFileSync(path.join(__dirname, 'refs.json'), 'utf8'));
+  const env = { CF_PAGES_COMMIT_SHA: 'testsha', ASSETS: { fetch: () => Promise.resolve(new Response(JSON.stringify(reg), { headers: { 'content-type': 'application/json' } })) } };
+  const EP = [
+    { name: '/api/check', file: 'functions/api/check.js', url: '/api/check?live=0&claim=' + encodeURIComponent('學校係完全免費'), init: {}, mcp: false },
+    { name: '/api/ref', file: 'functions/api/ref.js', url: '/api/ref?live=0&id=dawn.canon.gate-ratchet', init: {}, mcp: false },
+    { name: '/mcp', file: 'functions/mcp.js', url: '/mcp', init: { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }) }, mcp: true }
+  ];
+  const fakeCache = () => { const m = new Map(); return { m, match: async u => m.has(u) ? new Response(m.get(u)) : undefined, put: async (u, r) => { m.set(u, await r.text()); } }; };
+  for (const ep of EP) {
+    const fn = (await import(path.join(__dirname, ep.file))).onRequest;
+    const req = (ip, method) => {
+      const h = Object.assign({}, ep.init.headers || {}, ip ? { 'cf-connecting-ip': ip } : {});
+      const m = method || ep.init.method || 'GET';
+      return new Request('https://ov.test' + ep.url, { method: m, headers: h, body: m === 'POST' ? ep.init.body : undefined });
+    };
+    const via = (mw, ip, method) => { const request = req(ip, method); return mw({ request, env, next: () => fn({ request: req(ip, method), env }) }); };
+    let clock = 1e6;
+    const mw = RL.middleware({ now: () => clock, cache: null });
+    let statuses = [];
+    for (let i = 0; i < RL.MAX; i++) statuses.push((await via(mw, '1.1.1.1')).status);
+    ok(statuses.every(s => s === 200), 'rate limit ' + ep.name + ': requests 1..60 in the window pass (200)');
+    let h = await via(mw, '1.1.1.1');
+    const hb = await h.json();
+    const bodyOk = ep.mcp ? (hb.jsonrpc === '2.0' && hb.error && hb.error.data.status === 429 && hb.error.data.retryAfter === 60 && /Too many requests/.test(hb.error.message))
+      : (hb.state === 'rate-limited' && hb.status === 429 && hb.retryAfter === 60 && /Too many requests/.test(hb.error));
+    ok(h.status === 429 && bodyOk && h.headers.get('retry-after') === '60' && /application\/json/.test(h.headers.get('content-type')) && h.headers.get('access-control-allow-origin') === '*',
+      'rate limit ' + ep.name + ': request 61 in the window → 429, JSON body (' + (ep.mcp ? 'JSON-RPC' : 'API') + ' shape), Retry-After, CORS-open');
+    ok((await via(mw, '2.2.2.2')).status === 200, 'rate limit ' + ep.name + ': another client IP has its own bucket');
+    ok((await via(mw, '1.1.1.1', 'OPTIONS')).status === 204, 'rate limit ' + ep.name + ': OPTIONS preflight is not counted or blocked');
+    clock += 30000;
+    h = await via(mw, '1.1.1.1');
+    ok(h.status === 429 && h.headers.get('retry-after') === '30', 'rate limit ' + ep.name + ': still 429 mid-window, Retry-After counts down');
+    clock += 30000;
+    h = await via(mw, '1.1.1.1');
+    ok(h.status === 200 && h.headers.get('x-ratelimit-limit') === '60' && h.headers.get('x-ratelimit-remaining') === '59', 'rate limit ' + ep.name + ': a new window opens after 60 s (passing responses carry x-ratelimit-*)');
+    for (let i = 0; i < 60; i++) await via(mw, null);
+    ok((await via(mw, null)).status === 429, 'rate limit ' + ep.name + ': no client IP header → one shared bucket, still limited (never unlimited)');
+    // Layer 2: several isolates on one edge share the Cache API count (live, layer 1 alone let 72 calls through).
+    const shared = fakeCache();
+    clock = 6e6; // aligned: 6e6 / 60000 = window 100 exactly
+    const isoA = RL.middleware({ now: () => clock, cache: shared }), isoB = RL.middleware({ now: () => clock, cache: shared });
+    statuses = [];
+    for (let i = 0; i < 60; i++) statuses.push((await via(i % 2 ? isoA : isoB, '3.3.3.3')).status);
+    ok(statuses.every(s => s === 200) && isoA.limiter.size() === 1 && [...shared.m.values()].join() === '60', 'rate limit ' + ep.name + ' across isolates: 60 calls over two isolates pass, the shared count reads 60');
+    clock += 15000;
+    h = await via(isoA, '3.3.3.3');
+    ok(h.status === 429 && h.headers.get('retry-after') === '45', 'rate limit ' + ep.name + ' across isolates: call 61 → 429 although each isolate saw only 30 (Retry-After = end of the aligned window)');
+    ok((await via(isoB, '4.4.4.4')).status === 200, 'rate limit ' + ep.name + ' across isolates: another IP is not affected');
+    clock += 45000;
+    ok((await via(isoB, '3.3.3.3')).status === 200, 'rate limit ' + ep.name + ' across isolates: the next aligned window passes again');
+    const broken = RL.middleware({ now: () => clock, cache: { match: async () => { throw new Error('cache down'); }, put: async () => {} } });
+    const ce = console.error; console.error = () => {};
+    statuses = [];
+    for (let i = 0; i < 61; i++) statuses.push((await via(broken, '5.5.5.5')).status);
+    console.error = ce;
+    ok(statuses.slice(0, 60).every(s => s === 200) && statuses[60] === 429, 'rate limit ' + ep.name + ': a cache error falls back to the in-memory limit (still 429 at 61, never unlimited)');
+  }
+  const big = RL.limiter({ now: () => 0 });
+  for (let i = 0; i < RL.KEEP + 5; i++) big.rateLimit('k' + i);
+  ok(big.size() <= RL.KEEP, 'rate limit: the key store stays bounded (' + big.size() + ' ≤ ' + RL.KEEP + ')');
+}
+
 // liveCheck never throws: network failure is a visible state
 V.liveCheck(good, () => Promise.reject(new Error('down'))).then(r => {
   ok(r.state === 'unreachable', 'network failure → unreachable');
@@ -336,7 +408,7 @@ V.liveCheck(good, () => Promise.reject(new Error('down'))).then(r => {
       ok(res.state === 'match', 'LIVE ' + r.id + ' matches ' + r.source.url + ' → ' + res.state + (res.canon ? ' | canon now: ' + res.canon : ''))
     )));
   }).catch(e => ok(false, 'LIVE canon reachable: ' + e.message));
-}).then(apiTests).then(() => {
+}).then(apiTests).then(rateLimitTests).then(() => {
   console.log(passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
 });
