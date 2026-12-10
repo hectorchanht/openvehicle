@@ -37,10 +37,7 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.55}
 .wrap{max-width:720px;margin:0 auto;padding:0 20px;min-width:0}
 a{color:var(--accent-soft)}
-header.utility{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid var(--line)}
-.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:inherit;font-weight:700;letter-spacing:.02em;min-width:0}
-.brand img{width:40px;height:40px;flex:0 0 auto}
-.brand .hall{color:var(--muted);font-weight:500;font-size:.85rem}
+.dawn-header__brand .hall{color:var(--muted);font-weight:500;font-size:.85rem}
 .lang-switch{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--panel);flex:0 0 auto}
 .lang-switch button{min-width:48px;min-height:34px;padding:5px 12px;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer;font:600 .88rem var(--sans)}
 .lang-switch button[aria-pressed="true"]{background:var(--text);color:var(--bg)}
@@ -62,9 +59,6 @@ section.block>p.sub{color:var(--muted)}
 .status .big{color:var(--text);font-size:1.05rem}
 .chips{display:flex;flex-wrap:wrap;gap:10px}
 .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:9px 15px;font-size:.95rem;max-width:100%;overflow-wrap:break-word}
-footer{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-block:26px 34px;border-top:1px solid var(--line);color:var(--muted);font-size:.875rem;margin-top:26px}
-footer p{margin:0}
-footer .links{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .footer-legal{color:var(--muted);text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px}
 .back-top{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--line);border-radius:999px;color:var(--text);flex:0 0 auto}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -153,23 +147,46 @@ mark{background:rgba(255,138,61,.22);color:inherit;border-radius:3px;padding:0 2
 @keyframes shimmer{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skel{animation:none}}
 ::selection{background:rgba(232,89,12,.35);color:var(--text)}
-@media (max-width:640px){ .card{padding:16px} header.utility{min-height:56px} footer{align-items:flex-start;flex-direction:column} }
+@media (max-width:640px){ .card{padding:16px} }
 </style>
   <link rel="canonical" href="https://openvehicle.dawnstudio.app/">
   <link rel="alternate" type="text/plain" href="/llms.txt" title="OpenVehicle for AIs (API + MCP)">
+<!--dawn-chrome:style-->
+<style data-dawn-chrome="style" data-v="1">
+header.dawn-header[data-dawn-chrome],footer.dawn-footer[data-dawn-chrome]{box-sizing:border-box;display:block;position:relative;width:100%;max-width:none;min-height:0;margin:0;padding:14px var(--dawn-pad,20px);background:var(--dawn-bg,transparent);color:inherit;font:inherit;border:0;flex:none}
+header.dawn-header[data-dawn-chrome]{margin-bottom:var(--dawn-gap,0);border-bottom:1px solid var(--dawn-line,color-mix(in srgb,currentColor 14%,transparent))}
+header.dawn-header--fixed[data-dawn-chrome]{position:fixed;top:0;left:0;right:0;z-index:50;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+header.dawn-header--sticky[data-dawn-chrome]{position:sticky;top:0;z-index:50;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.dawn-header__inner,.dawn-footer__inner{max-width:var(--dawn-max,1080px);margin:0 auto}
+.dawn-header__inner{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;min-height:44px}
+.dawn-header[data-dawn-chrome] .dawn-header__brand{display:inline-flex;align-items:center;gap:10px;margin-right:auto;color:inherit;font-weight:800;letter-spacing:.02em;text-decoration:none;white-space:nowrap}
+.dawn-header__brand img{width:32px;height:32px;border-radius:8px;flex:none}
+.dawn-header__nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0}
+.dawn-header[data-dawn-chrome] .dawn-header__nav a{color:inherit;opacity:.75;font-weight:600;text-decoration:none;white-space:nowrap}
+.dawn-header[data-dawn-chrome] .dawn-header__nav a:hover,.dawn-header[data-dawn-chrome] .dawn-header__nav a:focus-visible{opacity:1;color:var(--dawn-accent,inherit)}
+.dawn-header__actions{display:flex;align-items:center;gap:8px}
+@media (max-width:640px){.dawn-header__nav{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}}
+footer.dawn-footer[data-dawn-chrome]{margin-top:48px;padding-top:26px;padding-bottom:40px;border-top:1px solid var(--dawn-line,color-mix(in srgb,currentColor 14%,transparent));font-size:.875rem;line-height:1.6}
+.dawn-footer__inner{display:flex;flex-direction:column;gap:10px}
+.dawn-footer[data-dawn-chrome] p{margin:0;color:inherit}
+.dawn-footer__links,.dawn-footer__fleet{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;padding:0}
+.dawn-footer[data-dawn-chrome] a{color:inherit;opacity:.75;text-decoration:none}
+.dawn-footer[data-dawn-chrome] a:hover,.dawn-footer[data-dawn-chrome] a:focus-visible{opacity:1;color:var(--dawn-accent,inherit)}
+.dawn-footer[data-dawn-chrome] .dawn-footer__fleet a:first-child{font-weight:700;opacity:.9}
+.dawn-footer[data-dawn-chrome] .dawn-footer__legal{opacity:.6}
+</style>
+<!--/dawn-chrome:style-->
 </head>
 <body>
 <div class="wrap" id="top">
-  <header class="utility">
-    <a class="brand" href="#top" aria-label="OpenVehicle home">
-      <img src="/icon-192.png" alt="OpenVehicle logo" width="40" height="40">
-      <span>OpenVehicle</span> <span class="hall" data-i18n="hall">· Dawn Studio</span>
-    </a>
-    <div class="lang-switch" role="group" aria-label="Language">
-      <button type="button" data-lang="en" aria-pressed="true">EN</button>
-      <button type="button" data-lang="zh" aria-pressed="false">繁中</button>
-    </div>
-  </header>
+  <!--dawn-chrome:header-->
+<header class="dawn-header" data-dawn-chrome="header" style="--dawn-accent:#ff8a3d;--dawn-max:720px;--dawn-pad:0;--dawn-line:var(--line)">
+  <div class="dawn-header__inner">
+    <a class="dawn-header__brand" href="/" aria-label="OpenVehicle home"><img src="/icon-192.png" alt="" width="32" height="32"><span>OpenVehicle</span> <span class="hall" data-i18n="hall">· Dawn Studio</span></a>
+    <div class="dawn-header__actions"><div class="lang-switch" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="zh" aria-pressed="false">繁中</button></div></div>
+  </div>
+</header>
+<!--/dawn-chrome:header-->
 
   <div class="hero">
     <img class="mark" src="/icon-192.png" alt="OpenVehicle mark — Dawn sun over the reference rails">
@@ -271,17 +288,16 @@ mark{background:rgba(255,138,61,.22);color:inherit;border-radius:3px;padding:0 2
     </div>
   </section>
 
-  <footer>
-    <p data-i18n="footStudio">Dawn Studio · Independent software.</p>
-    <div class="links">
-      <a class="footer-legal" href="https://dawnstudio.app/examples">Examples</a>
-      <a class="footer-legal" href="https://dawnstudio.app/changelog">Changelog</a>
-      <a class="footer-legal" href="https://dawnstudio.app/blog">Blog</a>
-      <a class="footer-legal" href="https://dawnstudio.app/canon">Canon</a>
-      <a class="footer-legal" href="https://dawnstudio.app/privacy.html">Privacy</a>
-      <a class="back-top" href="#top" aria-label="Back to top"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7 8 2.5 12.5 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Back to top</span></a>
-    </div>
-  </footer>
+  <!--dawn-chrome:footer-->
+<footer class="dawn-footer" data-dawn-chrome="footer" style="--dawn-accent:#ff8a3d;--dawn-max:720px;--dawn-pad:0;--dawn-line:var(--line)">
+  <div class="dawn-footer__inner">
+    <p class="dawn-footer__product"><strong>OpenVehicle</strong> · a Dawn Studio product</p>
+    <nav class="dawn-footer__links" aria-label="OpenVehicle"><a href="https://dawnstudio.app/examples">Examples</a><a href="https://dawnstudio.app/canon">Canon</a></nav>
+    <nav class="dawn-footer__fleet" aria-label="Dawn Studio"><a href="https://dawnstudio.app/">Dawn Studio</a><a href="https://dawnstudio.app/apps">Apps</a><a href="https://dawnstudio.app/games">Games</a><a href="https://dawnstudio.app/open">Open Series</a><a href="https://dawnstudio.app/blog">Blog</a><a href="https://dawnstudio.app/changelog">Changelog</a><a href="https://dawnstudio.app/privacy">Privacy</a></nav>
+    <p class="dawn-footer__legal">© 2026 Dawn Studio · Built in the open by one human + AI</p>
+  </div>
+</footer>
+<!--/dawn-chrome:footer-->
 </div>
 <script>
 "use strict";
