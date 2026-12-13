@@ -16,6 +16,16 @@ const reg = JSON.parse(fs.readFileSync(path.join(__dirname, 'refs.json'), 'utf8'
 const meta = JSON.parse(fs.readFileSync(path.join(__dirname, 'sections.json'), 'utf8'));
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 
+// --- first screen (design-lint T15, conv-453): the hero leads with a TL;DR, never a paragraph wall ---
+{
+  const hero = (html.match(/<div class="hero">([\s\S]*?)<\/div>\s*<section/) || [])[1] || '';
+  ok(/<ul class="tldr" data-tldr\b/.test(hero), 'hero carries the TL;DR summary (ul.tldr[data-tldr]) above the fold');
+  ok(!/<p class="measure"/.test(hero), 'the long "measure" paragraph stays out of the hero (below the TL;DR)');
+  const heroProse = hero.replace(/<ul class="tldr"[\s\S]*?<\/ul>/, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  ok(heroProse.length < 200, 'hero prose outside the TL;DR stays short (< 200 chars, was ' + heroProse.length + ')');
+  for (const k of ['tldrLabel', 'tldr1k', 'tldr1', 'tldr2k', 'tldr2', 'tldr3k', 'tldr3']) ok((html.match(new RegExp('\\b' + k + ':"', 'g')) || []).length === 2, 'TL;DR key ' + k + ' is translated in EN and 繁中');
+}
+
 // --- registry ------------------------------------------------------------------
 ok(Array.isArray(reg.refs) && reg.refs.length >= 12, 'refs.json has a ref for every canon section (>= 12)');
 const active = reg.refs.filter(r => !r.withdrawn);
