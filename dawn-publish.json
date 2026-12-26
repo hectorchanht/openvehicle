@@ -1,0 +1,13 @@
+{
+  "host": "openvehicle.dawnstudio.app",
+  "functions": [
+    "/api/*",
+    "/mcp",
+    "/mcp/"
+  ],
+  "private": [
+    "answer.js",
+    "ratelimit.js"
+  ],
+  "public": {}
+}

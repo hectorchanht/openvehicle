@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "include": [
+    "/*"
+  ],
+  "exclude": [
+    "/",
+    "/404",
+    "/apple-touch-icon.png",
+    "/dawn-chrome.json",
+    "/favicon-32.png",
+    "/favicon.ico",
+    "/favicon.svg",
+    "/icon-192.png",
+    "/icon-512.png",
+    "/llms.txt",
+    "/og.png",
+    "/refs.json",
+    "/sections.json",
+    "/site.webmanifest",
+    "/vehicle.js"
+  ]
+}

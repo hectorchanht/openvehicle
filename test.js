@@ -280,8 +280,8 @@ function apiTests() {
 const RL = require('./ratelimit.js');
 async function rateLimitTests() {
   const mwSrc = fs.readFileSync(path.join(__dirname, 'functions', '_middleware.js'), 'utf8');
-  ok(/^import RL from '\.\.\/ratelimit\.js';$/m.test(mwSrc) && /^export const onRequest = RL\.middleware\(\);$/m.test(mwSrc), 'functions/_middleware.js applies the rate limit to every Pages Function');
-  ok(typeof (await import(path.join(__dirname, 'functions', '_middleware.js'))).onRequest === 'function', 'functions/_middleware.js loads and exports onRequest');
+  ok(/^import RL from '\.\.\/ratelimit\.js';$/m.test(mwSrc) && /^export const onRequest = \[publish, RL\.middleware\(\)\];$/m.test(mwSrc), 'functions/_middleware.js applies the rate limit to every Pages Function');
+  // It loads only as Pages bundles it (it imports JSON); the dawn-publish workflow loads and runs it.
   const listFns = (d) => fs.readdirSync(path.join(__dirname, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? listFns(d + '/' + e.name) : [d + '/' + e.name]);
   ok(listFns('functions').sort().join() === 'functions/_middleware.js,functions/api/check.js,functions/api/ref.js,functions/mcp.js', 'functions/ holds only the middleware + the 3 endpoints (a new endpoint must be added to the rate-limit tests)');
   ok(RL.MAX === 60 && RL.WINDOW_MS === 60000, 'rate limit: 60 per 60 s');
