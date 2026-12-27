@@ -17,6 +17,7 @@ Live: https://openvehicle.dawnstudio.app/ · Founding brief: [docs/FOUNDING-BRIE
 - `build-refs.js` — the generator: `node build-refs.js` reads https://dawnstudio.app/canon and writes `refs.json` + the page's generated blocks; `--check` only reports; `--canon <file>` reads a saved page.
 - `sections.json` — OpenVehicle's own naming per canon heading: ref id, English title, English gloss (with the fingerprint of the text it translates). Never canon values.
 - `refs.json` — the reference registry (also the machine-readable API at `/refs.json`).
+- `scripts/build-icons.js` — draws the installable app icons (regular + maskable); `test-icons.js` checks the committed pixels: one field to the edge, mark inside the crop circle.
 - `test.js` — `node test.js` (CI on every push). `OFFLINE=1 node test.js` skips the live canon check.
 - Daily CI refresh: runs the generator against live canon, then the full tests, and commits any recorded corrections.
 

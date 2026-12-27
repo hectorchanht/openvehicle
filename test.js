@@ -404,6 +404,9 @@ V.liveCheck(good, () => Promise.reject(new Error('down'))).then(r => {
   ['oc_reading', 'oc_retry', 'oc_unreach', 'oc_line', 'oc_err', 'oc_missing', 'oc_st_live', 'oc_st_trial', 'oc_st_building', 'oc_st_gelled'].forEach(k =>
     ok((html.match(new RegExp('\\b' + k + ':', 'g')) || []).length === 2, 'I18N key ' + k + ' in both en and zh'));
 
+  // --- app icons: one field to the edge, mark inside the crop circle ---
+  require('./test-icons.js')(ok);
+
   // --- live canon seam ---------------------------------------------------------------
   if (process.env.OFFLINE === '1') { console.log('(live canon check skipped: OFFLINE=1)'); return; }
   return fetch(V.CANON_URL, { cache: 'no-store' }).then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.text(); }).then(canon => {
