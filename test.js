@@ -281,7 +281,7 @@ const RL = require('./ratelimit.js');
 async function rateLimitTests() {
   const mwSrc = fs.readFileSync(path.join(__dirname, 'functions', '_middleware.js'), 'utf8');
   ok(/^import RL from '\.\.\/ratelimit\.js';$/m.test(mwSrc) && /^export const onRequest = \[publish, RL\.middleware\(\)\];$/m.test(mwSrc), 'functions/_middleware.js applies the rate limit to every Pages Function');
-  // It loads only as Pages bundles it (it imports JSON); the dawn-publish workflow loads and runs it.
+  // It loads only as Pages bundles it (it imports JSON); test-publish.js loads and runs it.
   const listFns = (d) => fs.readdirSync(path.join(__dirname, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? listFns(d + '/' + e.name) : [d + '/' + e.name]);
   ok(listFns('functions').sort().join() === 'functions/_middleware.js,functions/api/check.js,functions/api/ref.js,functions/mcp.js', 'functions/ holds only the middleware + the 3 endpoints (a new endpoint must be added to the rate-limit tests)');
   ok(RL.MAX === 60 && RL.WINDOW_MS === 60000, 'rate limit: 60 per 60 s');
@@ -421,7 +421,7 @@ V.liveCheck(good, () => Promise.reject(new Error('down'))).then(r => {
       ok(res.state === 'match', 'LIVE ' + r.id + ' matches ' + r.source.url + ' → ' + res.state + (res.canon ? ' | canon now: ' + res.canon : ''))
     )));
   }).catch(e => ok(false, 'LIVE canon reachable: ' + e.message));
-}).then(apiTests).then(rateLimitTests).then(() => require('./test-edges.js')(ok)).then(() => require('./test-cli.js')(ok)).then(() => require('./test-page.js')(ok)).then(() => require('./test-ratelimit.js')(ok)).then(() => require('./test-gates.js')(ok)).then(() => require('./test-rules.js')(ok)).then(() => require('./test-workflow.js')(ok)).then(() => {
+}).then(apiTests).then(rateLimitTests).then(() => require('./test-edges.js')(ok)).then(() => require('./test-cli.js')(ok)).then(() => require('./test-page.js')(ok)).then(() => require('./test-ratelimit.js')(ok)).then(() => require('./test-gates.js')(ok)).then(() => require('./test-rules.js')(ok)).then(() => require('./test-workflow.js')(ok)).then(() => require('./test-publish.js')(ok)).then(() => require('./test-page-state.js')(ok)).then(() => {
   console.log(passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
 });

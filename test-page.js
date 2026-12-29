@@ -56,7 +56,8 @@ class El {
 
 // page({ search, refs, canon, oc }) → a fresh page: runs i18n + vehicle.js + controller (+ registry line).
 // refs: registry object, or a number = HTTP status of a failing /refs.json, or 'pending' (never answers).
-// canon: page text, or a function (n) → text | Error, n = 1-based fetch count.
+// canon: page text, or a function (n) → text | Error | Promise of text, n = 1-based fetch count.
+// all: { selector: [El] } answers document.querySelectorAll.
 function page(o) {
   o = o || {};
   const log = { canon: 0, refs: 0, pushed: [], track: [], clip: [], imports: 0 };
@@ -86,7 +87,7 @@ function page(o) {
     document: {
       documentElement: {},
       querySelector: (s) => els[s] || null,
-      querySelectorAll: () => [],
+      querySelectorAll: (s) => (o.all && o.all[s]) || [],
       getElementById: (id) => byId[id] || null,
       createTextNode: (t) => ({ textContent: t }),
       createElement: () => new El()
@@ -102,7 +103,7 @@ function page(o) {
         const n = ++log.canon;
         const c = typeof o.canon === 'function' ? o.canon(n) : (o.canon === undefined ? canonOf(regRefs) : o.canon);
         if (c instanceof Error) return Promise.reject(c);
-        return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(c) });
+        return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(c) }); // c may be a promise the test settles later
       }
       return Promise.reject(new Error('unexpected fetch ' + url));
     },
@@ -294,3 +295,5 @@ module.exports = async function pageTests(ok) {
   await flush();
   ok(p.box.querySelector('.pill').getAttribute('data-state') === 'unreachable' && /HTTP 503/.test(p.box.querySelector('[data-oc="text"]').textContent), 'page registry: client read error → unreachable with the client\'s error');
 };
+// The fake page, shared with test-page-state.js.
+Object.assign(module.exports, { page, El, flush, canonOf, REG, ACTIVE });
