@@ -26,6 +26,25 @@ const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   for (const k of ['tldrLabel', 'tldr1k', 'tldr1', 'tldr2k', 'tldr2', 'tldr3k', 'tldr3']) ok((html.match(new RegExp('\\b' + k + ':"', 'g')) || []).length === 2, 'TL;DR key ' + k + ' is translated in EN and 繁中');
 }
 
+// --- explanations (design-lint T7, conv-427): one short lead on the surface, the rest behind a closed <details> ---
+{
+  const weight = s => [...s].reduce((n, ch) => n + (/[\u3000-\u9fff\uf900-\ufaff]/.test(ch) ? 2 : 1), 0); // same count as the lint
+  const values = k => [...html.matchAll(new RegExp('\\b' + k + ':("(?:[^"\\\\]|\\\\.)*")', 'g'))].map(m => JSON.parse(m[1]).replace(/<[^>]+>/g, ''));
+  const folds = [...html.matchAll(/<details class="more"( open)?>([\s\S]*?)<\/details>/g)];
+  const surface = html.replace(/<details class="more"[\s\S]*?<\/details>/g, '');
+  ok(folds.length === 5 && folds.every(f => !f[1]), 'five explanation disclosures, all closed by default');
+  for (const k of ['whatLead', 'chkLead', 'refLead', 'listIntro', 'goalLead']) {
+    const v = values(k);
+    ok(v.length === 2 && v.every(s => weight(s) > 0 && weight(s) < 80), 'surface lead ' + k + ' is under 80 weighted chars in EN and 繁中 (' + v.map(weight) + ')');
+    ok(surface.includes('data-i18n="' + k + '"'), 'surface lead ' + k + ' is visible, outside any disclosure');
+  }
+  for (const [sum, keys] of [['whatMore', ['measure', 'whatBody']], ['chkMore', ['chkIntro']], ['refMore', ['refIntro']], ['goalMore', ['goalBody']], ['statusMore', ['statusBody']]]) {
+    const f = folds.find(x => x[2].includes('<summary data-i18n="' + sum + '">'));
+    ok(!!f && values(sum).length === 2, 'disclosure ' + sum + ' has a summary in EN and 繁中');
+    for (const k of keys) ok(!!f && f[2].includes('data-i18n="' + k + '"') && !surface.includes('data-i18n="' + k + '"') && values(k).length === 2, 'full text ' + k + ' is kept, inside ' + sum + ' only');
+  }
+}
+
 // --- registry ------------------------------------------------------------------
 ok(Array.isArray(reg.refs) && reg.refs.length >= 12, 'refs.json has a ref for every canon section (>= 12)');
 const active = reg.refs.filter(r => !r.withdrawn);

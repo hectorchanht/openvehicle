@@ -52,7 +52,15 @@ a{color:var(--accent-soft)}
 .hero .tldr{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px;max-width:36em}
 .hero .tldr li{display:grid;grid-template-columns:4.75em 1fr;gap:10px;align-items:baseline;padding-top:8px;border-top:1px solid var(--line);color:var(--muted)}
 .hero .tldr b{color:var(--accent-soft);font-weight:700;font-size:.95rem}
-section.block>p.measure{color:var(--muted)}
+.more{max-width:38em;margin:0 0 14px}
+.more summary{display:flex;align-items:center;gap:8px;width:fit-content;min-height:44px;color:var(--muted);font-weight:600;font-size:.95rem;cursor:pointer;list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more summary::before{content:"";flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .16s ease-out}
+.more[open] summary::before{transform:rotate(45deg)}
+.more summary:hover{color:var(--text)}
+.more summary:focus-visible{outline:2px solid var(--accent-soft);outline-offset:3px;border-radius:6px}
+.more p{margin:4px 0 12px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.more summary::before{transition:none}}
 .measure strong{color:var(--accent-soft);font-weight:700}
 section.block{padding:20px 0 4px}
 section.block>h2{font-size:clamp(1.4rem,6vw,1.9rem);margin:14px 0 8px}
@@ -208,8 +216,12 @@ footer.dawn-footer[data-dawn-chrome]{margin-top:48px;padding-top:26px;padding-bo
 
   <section class="block">
     <h2 data-i18n="whatTitle">What it is</h2>
-    <p class="measure" data-i18n="measure">OpenVehicle is the <strong>canon's reference rails</strong>: the standard vehicle （車同軌） that carries verified facts out of the school into the whole world — wikis, posts, classrooms, other AIs. <strong>事實要有得引、有得查。</strong></p>
-    <p data-i18n="whatBody">Canon Explorer is the reading room inside the school; OpenVehicle is the railway out. Both read the same one canon; neither forks it. Anyone pastes a claim, and the answer comes from canon with labels and sources — or an honest 「未有收錄」, and that gap itself joins the ingest queue. For AIs, the same check is an API/MCP call: DawnSci oracles numbers, OpenVehicle oracles facts.</p>
+    <p data-i18n="whatLead">The canon's reference rails: verified facts, carried to the whole world.</p>
+    <details class="more">
+      <summary data-i18n="whatMore">About OpenVehicle</summary>
+      <p class="measure" data-i18n="measure">OpenVehicle is the <strong>canon's reference rails</strong>: the standard vehicle （車同軌） that carries verified facts out of the school into the whole world — wikis, posts, classrooms, other AIs. <strong>事實要有得引、有得查。</strong></p>
+      <p data-i18n="whatBody">Canon Explorer is the reading room inside the school; OpenVehicle is the railway out. Both read the same one canon; neither forks it. Anyone pastes a claim, and the answer comes from canon with labels and sources — or an honest 「未有收錄」, and that gap itself joins the ingest queue. For AIs, the same check is an API/MCP call: DawnSci oracles numbers, OpenVehicle oracles facts.</p>
+    </details>
     <div class="chips" style="margin-top:14px">
       <span class="chip" data-i18n="chip1">Every fact citable — ID + URL + truth label + sources</span>
       <span class="chip" data-i18n="chip2">Correction history — canon corrects, the correction propagates</span>
@@ -221,7 +233,7 @@ footer.dawn-footer[data-dawn-chrome]{margin-top:48px;padding-top:26px;padding-bo
 
   <section class="block" id="check">
     <h2 data-i18n="chkTitle">Check a claim</h2>
-    <p class="sub" data-i18n="chkIntro">Paste a claim. OpenVehicle shows what canon says about it — canon's own words, its label, where it lives and a live check — and exactly which of your words matched. When no reference speaks to it, the answer is an honest 未有收錄, never a guess. OpenVehicle finds canon's answer; you judge the claim.</p>
+    <p class="sub" data-i18n="chkLead">Paste a claim. OpenVehicle finds canon's answer; you judge the claim.</p>
     <form class="claim-form" data-claim="form" role="search" action="/" method="get">
       <label for="claim" class="sr-only" data-i18n="chkLabel">Claim to check</label>
       <textarea id="claim" name="claim" rows="3" maxlength="500" data-claim="input" data-i18n-ph="chkPh" placeholder="e.g. Dawn charges for its lessons"></textarea>
@@ -232,11 +244,19 @@ footer.dawn-footer[data-dawn-chrome]{margin-top:48px;padding-top:26px;padding-bo
       <p class="claim-try"><span data-i18n="chkTry">Try:</span> <button type="button" data-try="學校係完全免費、冇廣告">學校係完全免費、冇廣告</button> <button type="button" data-try="Knowledge is the only wealth that grows when shared">Knowledge is the only wealth that grows when shared</button> <button type="button" data-try="The gate at the airport closes at 9pm">The gate at the airport closes at 9pm</button></p>
     </form>
     <div data-claim="out" aria-live="polite"></div>
+    <details class="more">
+      <summary data-i18n="chkMore">How the check works</summary>
+      <p data-i18n="chkIntro">Paste a claim. OpenVehicle shows what canon says about it — canon's own words, its label, where it lives and a live check — and exactly which of your words matched. When no reference speaks to it, the answer is an honest 未有收錄, never a guess. OpenVehicle finds canon's answer; you judge the claim.</p>
+    </details>
   </section>
 
   <section class="block" id="reference">
     <h2 data-i18n="refTitle">Cite a canon fact</h2>
-    <p class="sub" data-i18n="refIntro">A canon fact carried out on the rails: the value, where it lives, a link back to canon, its correction history, and a check against the live canon page every time you open this.</p>
+    <p class="sub" data-i18n="refLead">One canon fact, checked against live canon every time you open it.</p>
+    <details class="more">
+      <summary data-i18n="refMore">What a reference carries</summary>
+      <p data-i18n="refIntro">A canon fact carried out on the rails: the value, where it lives, a link back to canon, its correction history, and a check against the live canon page every time you open this.</p>
+    </details>
     <!-- @ref:card:begin — GENERATED by build-refs.js from refs.json; do not hand-edit -->
     <article class="card ref" data-ref-id="dawn.canon.gate-ratchet">
       <div class="ref-head">
@@ -261,7 +281,7 @@ footer.dawn-footer[data-dawn-chrome]{margin-top:48px;padding-top:26px;padding-bo
     <!-- @ref:card:end -->
     <p class="sub"><span data-i18n="refMachine">For AIs and tools: the same references as JSON at</span> <a href="/refs.json">/refs.json</a>.</p>
     <h3 class="list-title" id="all-refs" data-i18n="listTitle">All references</h3>
-    <p class="sub" data-i18n="listIntro">Every section of the public canon, one reference each, generated from the canon page itself. Pick one; the link is its citation.</p>
+    <p class="sub" data-i18n="listIntro">One per section of the public canon. Pick one; its link is the citation.</p>
     <!-- @ref:list:begin — GENERATED by build-refs.js from refs.json; do not hand-edit -->
     <ol class="ref-list" data-ref="list">
       <li><a href="/?ref=dawn.canon.premise" data-ref-link="dawn.canon.premise"><span lang="zh-Hant">前提</span> <span class="ref-en" lang="en">The premise</span></a> <code>dawn.canon.premise</code></li>
@@ -282,7 +302,11 @@ footer.dawn-footer[data-dawn-chrome]{margin-top:48px;padding-top:26px;padding-bo
 
   <section class="block">
     <h2 data-i18n="goalTitle">END GOAL</h2>
-    <p data-i18n="goalBody">A reference anyone can actually check, in their language, playful enough to use — the school's public duty at world scale: 見者知，知者行. A Dawn fact, referenced anywhere, resolves back to canon; every citation anywhere is a road back to Dawn, and if canon corrects the fact, the correction travels the same rails.</p>
+    <p data-i18n="goalLead">A reference anyone can check, in their language. 見者知，知者行.</p>
+    <details class="more">
+      <summary data-i18n="goalMore">The goal in full</summary>
+      <p data-i18n="goalBody">A reference anyone can actually check, in their language, playful enough to use — the school's public duty at world scale: 見者知，知者行. A Dawn fact, referenced anywhere, resolves back to canon; every citation anywhere is a road back to Dawn, and if canon corrects the fact, the correction travels the same rails.</p>
+    </details>
   </section>
 
   <section class="block">
@@ -295,7 +319,10 @@ footer.dawn-footer[data-dawn-chrome]{margin-top:48px;padding-top:26px;padding-bo
     <div class="card status">
       <h3 data-i18n="statusTitle">STATUS</h3>
       <p class="big" data-i18n="statusLine">12 references live — every canon section on the rails, with correction history; claim check live; API + MCP for AIs live (2026-12-06) / canon 每一節已上路軌</p>
-      <p data-i18n="statusBody">Every section of the public canon (12) is a reference, generated from the canon page itself, citable at its own URL and checked against the live canon page on every load. When canon changes a text, the reference keeps the old text in its correction history and quotes the new one; the daily refresh records it, and until then the page shows canon's new text live. Claim check is live: paste a claim and see which references speak to it and which words matched — or an honest 未有收錄, which you can file as an ingest seed (a prefilled GitHub issue under your own account; OpenVehicle stores nothing). For AIs the same check is one call: GET /api/check?claim=… or /api/ref?id=…, or the remote MCP server at /mcp (tools check_claim and get_reference) — same matcher as this page, live-checked against canon, free, no key, nothing stored; /llms.txt has the recipe. For numbers, ask DawnSci. Stable anchors on the canon page itself are next. Nothing else here is presented as finished.</p>
+      <details class="more">
+        <summary data-i18n="statusMore">What is live, in detail</summary>
+        <p data-i18n="statusBody">Every section of the public canon (12) is a reference, generated from the canon page itself, citable at its own URL and checked against the live canon page on every load. When canon changes a text, the reference keeps the old text in its correction history and quotes the new one; the daily refresh records it, and until then the page shows canon's new text live. Claim check is live: paste a claim and see which references speak to it and which words matched — or an honest 未有收錄, which you can file as an ingest seed (a prefilled GitHub issue under your own account; OpenVehicle stores nothing). For AIs the same check is one call: GET /api/check?claim=… or /api/ref?id=…, or the remote MCP server at /mcp (tools check_claim and get_reference) — same matcher as this page, live-checked against canon, free, no key, nothing stored; /llms.txt has the recipe. For numbers, ask DawnSci. Stable anchors on the canon page itself are next. Nothing else here is presented as finished.</p>
+      </details>
       <div class="regline" data-oc="reg" aria-live="polite" aria-busy="true"><span class="pill" data-state="checking" role="status"><i aria-hidden="true"></i><span data-oc="pill">Reading the Dawn registry</span></span><span data-oc="text"><span class="skel" aria-hidden="true"></span></span><button type="button" data-oc="retry" hidden>Read again</button></div>
     </div>
   </section>
@@ -317,6 +344,7 @@ var I18N = {
   en: { hall:"· Dawn Studio",
     promise:"Fact-check for everyone — facts you can cite, and facts you can check.",
     tldrLabel:"At a glance", tldr1k:"Cite", tldr1:"every canon fact has an ID, a URL, a truth label and sources.", tldr2k:"Check", tldr2:"paste a claim; get canon's own words, or an honest 未有收錄.", tldr3k:"For AIs", tldr3:"the same check as one API / MCP call.",
+    whatLead:"The canon's reference rails: verified facts, carried to the whole world.", whatMore:"About OpenVehicle", chkLead:"Paste a claim. OpenVehicle finds canon's answer; you judge the claim.", chkMore:"How the check works", refLead:"One canon fact, checked against live canon every time you open it.", refMore:"What a reference carries", goalLead:"A reference anyone can check, in their language. 見者知，知者行.", goalMore:"The goal in full", statusMore:"What is live, in detail",
     measure:"OpenVehicle is the <strong>canon's reference rails</strong>: the standard vehicle （車同軌） that carries verified facts out of the school into the whole world — wikis, posts, classrooms, other AIs. <strong>事實要有得引、有得查。</strong>",
     whatTitle:"What it is",
     whatBody:"Canon Explorer is the reading room inside the school; OpenVehicle is the railway out. Both read the same one canon; neither forks it. Anyone pastes a claim, and the answer comes from canon with labels and sources — or an honest 「未有收錄」, and that gap itself joins the ingest queue. For AIs, the same check is an API/MCP call: DawnSci oracles numbers, OpenVehicle oracles facts.",
@@ -349,7 +377,7 @@ var I18N = {
     refTitle:"Cite a canon fact",
     refIntro:"A canon fact carried out on the rails: the value, where it lives, a link back to canon, its correction history, and a check against the live canon page every time you open this.",
     listTitle:"All references",
-    listIntro:"Every section of the public canon, one reference each, generated from the canon page itself. Pick one; the link is its citation.",
+    listIntro:"One per section of the public canon. Pick one; its link is the citation.",
     corr_changed:"Canon changed this text", corr_withdrawn:"Section left the canon page", corr_restored:"Section is back on the canon page", corr_pending:"Canon changed this text (live; registry not yet refreshed)", corr_earlier:"Earlier text",
     refId:"ID", refLabel:"Label", refSource:"Source", refResolve:"Back to canon", refTaken:"Taken", refCorrections:"Corrections",
     refCopy:"Copy citation link", refCopied:"Copied", refNone:"None yet",
@@ -365,6 +393,7 @@ var I18N = {
   zh: { hall:"· Dawn Studio",
     promise:"Fact-check 人人用得 — 事實要有得引、有得查。",
     tldrLabel:"重點", tldr1k:"引用", tldr1:"每條 canon 事實都有 ID、URL、truth label 同來源。", tldr2k:"查證", tldr2:"貼上一句說法，睇 canon 原文，或者誠實嘅「未有收錄」。", tldr3k:"AI 用", tldr3:"同一個 check，一個 API / MCP call 搞掂。",
+    whatLead:"canon 嘅 reference rails：將核實咗嘅事實，載去成個世界。", whatMore:"關於 OpenVehicle", chkLead:"貼一句 claim，OpenVehicle 搵 canon 嘅答案；啱唔啱，你自己判斷。", chkMore:"點樣核對", refLead:"一條 canon 事實，每次打開都同 live canon 對一次。", refMore:"一條 reference 載住啲乜", goalLead:"人人查得到、用自己語言睇嘅 reference。見者知，知者行。", goalMore:"完整目標", statusMore:"已上線嘅細節",
     measure:"OpenVehicle 係 <strong>canon 嘅 reference rails</strong>：車同軌 —— 部標準車，將核實咗嘅事實由學校載去成個世界 —— wiki、帖文、課室、其他 AI。<strong>事實要有得引、有得查。</strong>",
     whatTitle:"呢樣係咩",
     whatBody:"Canon Explorer 係學校入面嘅閱覽室；OpenVehicle 係向外嘅鐵路。兩者讀同一個 canon，邊個都唔 fork 佢。任何人貼一句 claim 入嚟，答案嚟自 canon，附標籤同來源 —— 或者老實一句「未有收錄」，而嗰個缺口本身會入 ingest 隊列。對 AI 嚟講，同一檢查係 API/MCP call：DawnSci oracle 數字，OpenVehicle oracle 事實。",
@@ -397,7 +426,7 @@ var I18N = {
     refTitle:"引用一條 canon 事實",
     refIntro:"一條 canon 事實，沿路軌載出嚟：原文、出處、返 canon 嘅連結、更正歷史，仲有每次打開都同 live canon 頁對一次。",
     listTitle:"全部 reference",
-    listIntro:"公開 canon 每一節，各一條 reference，由 canon 頁本身生成。揀一條；條連結就係佢嘅引用。",
+    listIntro:"公開 canon 每節一條。揀一條；條連結就係佢嘅引用。",
     corr_changed:"canon 改咗呢段字", corr_withdrawn:"呢節已離開 canon 頁", corr_restored:"呢節返咗 canon 頁", corr_pending:"canon 改咗呢段字（即時；registry 未更新）", corr_earlier:"舊字",
     refId:"ID", refLabel:"標籤", refSource:"出處", refResolve:"返去 canon", refTaken:"摘錄日期", refCorrections:"更正",
     refCopy:"複製引用連結", refCopied:"已複製", refNone:"暫時冇",
