@@ -26,6 +26,23 @@ const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   for (const k of ['tldrLabel', 'tldr1k', 'tldr1', 'tldr2k', 'tldr2', 'tldr3k', 'tldr3']) ok((html.match(new RegExp('\\b' + k + ':"', 'g')) || []).length === 2, 'TL;DR key ' + k + ' is translated in EN and 繁中');
 }
 
+// --- primary action (design-lint E1, conv-509): the first screen leads into the claim check, and the eval record says so ---
+{
+  const hero = (html.match(/<div class="hero">([\s\S]*?)<\/div>\s*<section/) || [])[1] || '';
+  const go = hero.search(/<a class="go" href="#check" data-i18n="chkTitle">/);
+  ok(go !== -1, 'hero links to the claim check (a.go -> #check)');
+  ok(go !== -1 && go < hero.indexOf('<ul class="tldr"'), 'the hero link sits above the TL;DR, so it stays on a 360x740 first screen');
+  ok(/<section class="block" id="check">[\s\S]*?<form class="claim-form"[\s\S]*?<\/section>/.test(html), 'the hero link target #check holds the claim form');
+  ok((html.match(/\bchkTitle:"[^"]+"/g) || []).length === 2, 'the hero link label is translated in EN and 繁中');
+  let surfaces = [];
+  try { surfaces = JSON.parse(fs.readFileSync(path.join(__dirname, 'dawn-design-eval.json'), 'utf8')).surfaces; } catch (e) { /* reported below */ }
+  const entry = f => surfaces.find(x => x.surface === f) || { primaryAction: {} };
+  ok(entry('index.html').primaryAction.selector === '.hero a.go[href="#check"]', 'dawn-design-eval.json names the hero link as the primary action of index.html');
+  ok(!!entry('404.html').primaryAction.selector, 'dawn-design-eval.json covers 404.html');
+  const routes = JSON.parse(fs.readFileSync(path.join(__dirname, '_routes.json'), 'utf8'));
+  ok(!routes.exclude.some(r => r.endsWith('*') ? '/dawn-design-eval.json'.startsWith(r.slice(0, -1)) : r === '/dawn-design-eval.json'), 'dawn-design-eval.json is not published (off the _routes.json allowlist)');
+}
+
 // --- explanations (design-lint T7, conv-427): one short lead on the surface, the rest behind a closed <details> ---
 {
   const weight = s => [...s].reduce((n, ch) => n + (/[\u3000-\u9fff\uf900-\ufaff]/.test(ch) ? 2 : 1), 0); // same count as the lint

@@ -1,0 +1,54 @@
+{
+  "about": "Design-eval checklist per UI surface (Dawn-App-Playbook §E, conv-509). Gate: agent-board tools/design-lint/lint.js check <repo>, rule E1: primaryAction.selector must be on the 360x740 first screen. Repo-only file: keep it off _routes.json.",
+  "surfaces": [
+    {
+      "surface": "index.html",
+      "primaryAction": {
+        "label": "Check a claim against canon",
+        "selector": ".hero a.go[href=\"#check\"]"
+      },
+      "automated": [
+        {
+          "step": "search every canon reference for the claim and mark the words that matched",
+          "by": "vehicle.js claimCheck"
+        },
+        {
+          "step": "check each hit against the live canon page",
+          "by": "vehicle.js liveCheck, on every check"
+        },
+        {
+          "step": "pick up canon changes and record them as corrections",
+          "by": "build-refs.js in .github/workflows/test.yml (daily refresh)"
+        },
+        {
+          "step": "draft the ingest request when canon has no answer",
+          "by": "vehicle.js ingestSeed + seedIssueUrl"
+        }
+      ],
+      "userEffort": [
+        "tap Check a claim in the hero",
+        "type or paste a claim (or tap a Try example, which submits it)",
+        "press Enter or Check against canon",
+        "read canon's words and judge the claim"
+      ],
+      "evaluated": "2026-12-31"
+    },
+    {
+      "surface": "404.html",
+      "primaryAction": {
+        "label": "Go back to OpenVehicle",
+        "selector": "#dawn-404 a[href=\"/\"]"
+      },
+      "automated": [
+        {
+          "step": "draw the page and its ways out in the shared Dawn style",
+          "by": "dawnstudio.app/lib/dawn-404/v1/dawn-404.js"
+        }
+      ],
+      "userEffort": [
+        "tap the link back to OpenVehicle"
+      ],
+      "evaluated": "2026-12-31"
+    }
+  ]
+}
