@@ -3,7 +3,8 @@
  *   GET  /api/check?claim=<text>[&live=0]  -> {state: found|none, hits:[…], near, seed}
  *   GET  /api/ref?id=<dawn.…>[&live=0]      -> {state: found|none, ref, cite, live}
  *   POST /mcp                               -> remote MCP (Streamable HTTP, stateless, JSON responses):
- *                                              tools check_claim + get_reference, same answers
+ *                                              tools check_claim + get_reference, same answers;
+ *                                              2026-07-28 (per-request _meta) and the initialize versions
  * Reads refs.json from the same deployment (the static file the page reads) and the live canon
  * page for the live check. Stores nothing, no keys, no paid API. CORS *.
  * Plain script: module.exports for node / the Pages Functions bundle, window.OpenVehicleAnswer in a browser.
@@ -12,7 +13,7 @@
   'use strict';
 
   var V = typeof require === 'function' ? require('./vehicle.js') : root.OpenVehicle;
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var NOTE = 'OpenVehicle finds what Dawn canon says about a claim; it does not rule the claim true or false. Canon owns every fact.';
   var SIBLINGS = {
     dawnsci: { url: 'https://dawnsci.dawnstudio.app/', for: 'numbers: physical constants and units, graded by source, refused when unverifiable' },
@@ -90,7 +91,13 @@
   }
 
   // ------------------------------------------------------------------------------ MCP
-  var PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+  // Two eras on one endpoint (MCP specification 2026-07-28, "Versioning"). MODERN has no handshake: each
+  // request names its version in _meta and repeats it in the headers. PROTOCOLS open with `initialize`.
+  var MODERN = '2026-07-28';
+  var PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
+  var META = 'io.modelcontextprotocol/';
+  var SERVER = { name: 'openvehicle', title: 'OpenVehicle — Dawn canon facts', version: VERSION };
+  var CACHE = { ttlMs: 300000, cacheScope: 'public' };
   var TOOLS = [
     { name: 'check_claim',
       title: 'Check a claim against Dawn canon',
@@ -119,7 +126,11 @@
     'Use check_claim for a sentence, get_reference for a citation id. Quote canon\'s value and give the cite URL; ' +
     'state "none" means canon has not ruled — say so, do not guess.';
 
-  function rpcError(id, code, message) { return { jsonrpc: '2.0', id: id === undefined ? null : id, error: { code: code, message: message } }; }
+  function rpcError(id, code, message, data) {
+    var e = { code: code, message: message };
+    if (data) e.data = data;
+    return { jsonrpc: '2.0', id: id === undefined ? null : id, error: e };
+  }
 
   // One JSON-RPC message -> a response object, or null for a notification. getReg() -> Promise<registry>.
   function mcpOne(msg, getReg, opts) {
@@ -133,7 +144,7 @@
         return Promise.resolve(ok({
           protocolVersion: PROTOCOLS.indexOf(p.protocolVersion) !== -1 ? p.protocolVersion : PROTOCOLS[0],
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: 'openvehicle', title: 'OpenVehicle — Dawn canon facts', version: VERSION },
+          serverInfo: SERVER,
           instructions: INSTRUCTIONS }));
       case 'ping': return Promise.resolve(ok({}));
       case 'tools/list': return Promise.resolve(ok({ tools: TOOLS }));
@@ -151,9 +162,69 @@
     }
   }
 
+  function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  function isModern(m) { return isObject(m) && isObject(m.params) && isObject(m.params._meta) && m.params._meta[META + 'protocolVersion'] !== undefined; }
+
+  // A header value as text; MCP sends non-ASCII names as =?base64?…?=. Null when it cannot be read.
+  function headerText(value) {
+    var b64 = /^=\?base64\?(.*)\?=$/.exec(value || '');
+    if (!b64) return value;
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(b64[1]), function (c) { return c.charCodeAt(0); })); } catch (e) { return null; }
+  }
+
+  function unsupported(id, requested) {
+    return rpcError(id, -32022, 'Unsupported protocol version', { supported: [MODERN].concat(PROTOCOLS), requested: requested });
+  }
+
+  // What is wrong with a 2026-07-28 request, as an error response, or null.
+  function modernFault(msg, headers) {
+    var id = msg.id, meta = msg.params._meta, version = meta[META + 'protocolVersion'];
+    if (msg.jsonrpc !== '2.0' || typeof msg.method !== 'string' || (typeof id !== 'string' && typeof id !== 'number')) return rpcError(null, -32600, 'Invalid Request');
+    var pairs = [['MCP-Protocol-Version', headers.get('mcp-protocol-version'), version], ['Mcp-Method', headers.get('mcp-method'), msg.method]];
+    if (msg.method === 'tools/call') pairs.push(['Mcp-Name', headerText(headers.get('mcp-name')), msg.params.name]);
+    for (var i = 0; i < pairs.length; i++)
+      if (pairs[i][1] !== pairs[i][2]) return rpcError(id, -32020, 'Header mismatch: ' + pairs[i][0] + ' is missing or does not match the body');
+    if (version !== MODERN) return unsupported(id, version);
+    if (!isObject(meta[META + 'clientCapabilities'])) return rpcError(id, -32602, 'Invalid params: _meta lacks ' + META + 'clientCapabilities');
+    return null;
+  }
+
+  // One parsed POST body -> {status, body}; body null = no answer needed. Both eras; the tools run in mcpOne.
+  function mcpPost(msg, headers, getReg, opts) {
+    var out = function (status, body) { return { status: status, body: body }; };
+    var sent = headers.get('mcp-protocol-version');
+    if (Array.isArray(msg)) { // batches belong to the older versions only
+      if (sent === MODERN || msg.some(isModern)) return Promise.resolve(out(400, rpcError(null, -32600, 'Invalid Request: ' + MODERN + ' takes one message per POST')));
+      return Promise.all(msg.map(function (m) { return mcpOne(m, getReg, opts); })).then(function (rs) {
+        rs = rs.filter(function (x) { return x !== null; });
+        return rs.length ? out(200, rs) : out(202, null);
+      });
+    }
+    if (isObject(msg) && msg.id !== undefined) {
+      if (isModern(msg)) {
+        var wrong = modernFault(msg, headers);
+        if (wrong) return Promise.resolve(out(400, wrong));
+        var done = function (result) {
+          var r = { resultType: 'complete' };
+          for (var k in result) r[k] = result[k];
+          r._meta = {}; r._meta[META + 'serverInfo'] = SERVER;
+          return out(200, { jsonrpc: '2.0', id: msg.id, result: r });
+        };
+        if (msg.method === 'server/discover') return Promise.resolve(done({ supportedVersions: [MODERN].concat(PROTOCOLS), capabilities: { tools: {} },
+          instructions: INSTRUCTIONS, ttlMs: CACHE.ttlMs, cacheScope: CACHE.cacheScope }));
+        if (msg.method === 'tools/list') return Promise.resolve(done({ tools: TOOLS, ttlMs: CACHE.ttlMs, cacheScope: CACHE.cacheScope }));
+        if (msg.method === 'tools/call') return mcpOne(msg, getReg, opts).then(function (r) { return r.result ? done(r.result) : out(200, r); });
+        return Promise.resolve(out(404, rpcError(msg.id, -32601, 'Method not found: ' + msg.method)));
+      }
+      if (sent === MODERN) return Promise.resolve(out(400, rpcError(msg.id, -32602, 'Invalid params: _meta lacks ' + META + 'protocolVersion')));
+      if (sent !== null && msg.method !== 'initialize' && PROTOCOLS.indexOf(sent) === -1) return Promise.resolve(out(400, unsupported(msg.id, sent)));
+    }
+    return mcpOne(msg, getReg, opts).then(function (r) { return r ? out(200, r) : out(202, null); });
+  }
+
   // ------------------------------------------------------------------------------ HTTP
   var CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS',
-    'access-control-allow-headers': 'content-type, accept, mcp-protocol-version, mcp-session-id',
+    'access-control-allow-headers': 'content-type, accept, mcp-protocol-version, mcp-method, mcp-name, mcp-session-id, last-event-id',
     'access-control-expose-headers': 'x-openvehicle-version' };
 
   function json(body, status, version) {
@@ -184,13 +255,7 @@
       }
       return request.text().then(function (txt) {
         var msg; try { msg = JSON.parse(txt); } catch (e) { return json(rpcError(null, -32700, 'Parse error'), 400, version); }
-        var o = { fetch: f };
-        var batch = Array.isArray(msg);
-        return Promise.all((batch ? msg : [msg]).map(function (m) { return mcpOne(m, getReg, o); })).then(function (rs) {
-          rs = rs.filter(function (x) { return x !== null; });
-          if (!rs.length) return json(null, 202, version);
-          return json(batch ? rs : rs[0], 200, version);
-        });
+        return mcpPost(msg, request.headers, getReg, { fetch: f }).then(function (r) { return json(r.body, r.status, version); });
       });
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return Promise.resolve(json({ error: 'GET only' }, 405, version));
@@ -202,7 +267,7 @@
     }, function (e) { return json({ state: 'unreachable', error: 'registry unreachable: ' + e.message }, 503, version); });
   }
 
-  var api = { VERSION: VERSION, NOTE: NOTE, SIBLINGS: SIBLINGS, TOOLS: TOOLS, PROTOCOLS: PROTOCOLS, INSTRUCTIONS: INSTRUCTIONS,
+  var api = { VERSION: VERSION, NOTE: NOTE, SIBLINGS: SIBLINGS, TOOLS: TOOLS, MODERN: MODERN, PROTOCOLS: PROTOCOLS, INSTRUCTIONS: INSTRUCTIONS,
     check: check, ref: ref, mcpOne: mcpOne, handle: handle };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.OpenVehicleAnswer = api;

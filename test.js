@@ -457,7 +457,7 @@ V.liveCheck(good, () => Promise.reject(new Error('down'))).then(r => {
       ok(res.state === 'match', 'LIVE ' + r.id + ' matches ' + r.source.url + ' → ' + res.state + (res.canon ? ' | canon now: ' + res.canon : ''))
     )));
   }).catch(e => ok(false, 'LIVE canon reachable: ' + e.message));
-}).then(apiTests).then(rateLimitTests).then(() => require('./test-edges.js')(ok)).then(() => require('./test-cli.js')(ok)).then(() => require('./test-page.js')(ok)).then(() => require('./test-ratelimit.js')(ok)).then(() => require('./test-gates.js')(ok)).then(() => require('./test-rules.js')(ok)).then(() => require('./test-workflow.js')(ok)).then(() => require('./test-publish.js')(ok)).then(() => require('./test-page-state.js')(ok)).then(() => {
+}).then(apiTests).then(rateLimitTests).then(() => require('./test-mcp.js')(ok)).then(() => require('./test-edges.js')(ok)).then(() => require('./test-cli.js')(ok)).then(() => require('./test-page.js')(ok)).then(() => require('./test-ratelimit.js')(ok)).then(() => require('./test-gates.js')(ok)).then(() => require('./test-rules.js')(ok)).then(() => require('./test-workflow.js')(ok)).then(() => require('./test-publish.js')(ok)).then(() => require('./test-page-state.js')(ok)).then(() => {
   console.log(passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
 });

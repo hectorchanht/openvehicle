@@ -11,11 +11,12 @@ Live: https://openvehicle.dawnstudio.app/ · Founding brief: [docs/FOUNDING-BRIE
 - `vehicle.js` — core: reads canon sections, validates refs, applies canon changes as corrections, builds citation URLs, checks a ref against the live canon page, and the claim check (`claimCheck`: claim → matching refs with the words that matched, or 未有收錄 + ingest seed). No dependencies.
 - `.github/ISSUE_TEMPLATE/ingest-seed.yml` — the issue form a 未有收錄 seed is filed through (by the visitor, under their own account).
 - `answer.js` — the API / MCP core: claim → `{state, hits, near, seed}` and ref id → reference + live check, built on `vehicle.js` `claimCheck` / `liveCheck` (no second matcher). Also the HTTP + MCP (JSON-RPC) handling.
-- `functions/api/check.js`, `functions/api/ref.js`, `functions/mcp.js` — Cloudflare Pages Functions, thin wrappers over `answer.js`: `GET /api/check?claim=`, `GET /api/ref?id=`, remote MCP at `/mcp`.
+- `functions/api/check.js`, `functions/api/ref.js`, `functions/mcp.js` — Cloudflare Pages Functions, thin wrappers over `answer.js`: `GET /api/check?claim=`, `GET /api/ref?id=`, remote MCP at `/mcp` (2026-07-28 and the `initialize` versions back to 2024-11-05).
 - `functions/_middleware.js` → `ratelimit.js` — rate limit on every Pages Function: 60 requests / minute per client IP, the 61st answers 429 (JSON body, `Retry-After`). Two layers: in memory per isolate + a Cache API count per Cloudflare colo shared across isolates. Ported from OpenCanon `surfaces/ratelimit.js`.
 - Registry status line (STATUS card): OpenVehicle's own entry in the Dawn product registry, read live through the shared OpenCanon client (`import('https://opencanon.dawnstudio.app/v1/canon.mjs')`, `read('registry')` + `product()`); no copy of the client lives here. Unreachable is shown with a retry, never a stale status.
 - `llms.txt` — how an AI uses OpenVehicle (API, MCP, data) and its sibling DawnSci (numbers).
 - `smoke.js` — `node smoke.js <base-url> [sha]`: live smoke of a deployed API + MCP (CI after every push, against that push's preview or production).
+- `smoke-mcp.mjs` — `node smoke-mcp.mjs <base-url> [sha]`: the deployed MCP server checked with both official SDK clients; the install line is in the file.
 - `build-refs.js` — the generator: `node build-refs.js` reads https://dawnstudio.app/canon and writes `refs.json` + the page's generated blocks; `--check` only reports; `--canon <file>` reads a saved page.
 - `sections.json` — OpenVehicle's own naming per canon heading: ref id, English title, English gloss (with the fingerprint of the text it translates). Never canon values.
 - `refs.json` — the reference registry (also the machine-readable API at `/refs.json`).

@@ -34,6 +34,11 @@ jobs:
           if [ "$GITHUB_REF_NAME" = "main" ]; then BASE=https://openvehicle.dawnstudio.app
           else BASE="https://$(echo "$GITHUB_REF_NAME" | tr 'A-Z' 'a-z' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g' | cut -c1-28 | sed -E 's/-+$//').openvehicle.pages.dev"; fi
           node smoke.js "$BASE" "$GITHUB_SHA"
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
+      - name: the official MCP SDK clients get the same answers from /mcp
+        run: |
+          npm install --no-save --no-audit --no-fund @modelcontextprotocol/client@2 @modelcontextprotocol/sdk@1
+          node smoke-mcp.mjs "$BASE" "$GITHUB_SHA"
   # Daily refresh: regenerate refs from the live canon page. A changed canon text becomes a
   # recorded correction; the full test suite gates the commit. A new unnamed section, a
   # vanished page or any failing test stops here (red run, nothing pushed).
@@ -59,3 +64,7 @@ jobs:
           git push
       - name: smoke the production API + MCP
         run: node smoke.js https://openvehicle.dawnstudio.app
+      - name: the official MCP SDK clients get the same answers from /mcp
+        run: |
+          npm install --no-save --no-audit --no-fund @modelcontextprotocol/client@2 @modelcontextprotocol/sdk@1
+          node smoke-mcp.mjs https://openvehicle.dawnstudio.app
