@@ -36,7 +36,7 @@ module.exports = async function publishTests(ok) {
   ok(dead.length === 0, 'publish: every allowlist entry is one real file, no wildcard' + (dead.length ? ': ' + dead.join(', ') : ''));
   // Spelled out here on purpose: publishing one more file has to be a decision, not a side effect.
   const PUBLIC = ['404.html', 'apple-touch-icon.png', 'dawn-chrome.json', 'favicon-32.png', 'favicon.ico', 'favicon.svg', 'icon-192-maskable.png', 'icon-192.png',
-    'icon-512-maskable.png', 'icon-512.png', 'index.html', 'llms.txt', 'og.png', 'refs.json', 'sections.json', 'site.webmanifest', 'vehicle.js'];
+    'icon-512-maskable.png', 'icon-512.png', 'index.html', 'llms.txt', 'og.png', 'refs.json', 'sections.json', 'site.webmanifest', 'sw.js', 'vehicle.js'];
   const open = files.filter(f => MW.isPublic('/' + f));
   ok(open.join() === PUBLIC.join(), 'publish: of all ' + files.length + ' repo files exactly the ' + PUBLIC.length + ' site files are public' + (open.join() === PUBLIC.join() ? '' : ': ' + open.join(', ')));
   // What the site asks a browser or an AI to load must be on it.

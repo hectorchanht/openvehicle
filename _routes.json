@@ -20,6 +20,7 @@
     "/refs.json",
     "/sections.json",
     "/site.webmanifest",
+    "/sw.js",
     "/vehicle.js"
   ]
 }

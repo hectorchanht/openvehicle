@@ -9,5 +9,6 @@
     "answer.js",
     "ratelimit.js"
   ],
-  "public": {}
+  "public": {},
+  "offline": true
 }
