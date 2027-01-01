@@ -32,7 +32,8 @@ module.exports = async function workflowTests(ok) {
     ok(/node smoke\.js/.test(smoke), 'workflow: the smoke step is found in test.yml');
     const bin = path.join(tmp, 'bin'); fs.mkdirSync(bin);
     fs.writeFileSync(path.join(bin, 'node'), '#!/bin/sh\necho "$@"\nexit ${STUB_EXIT:-0}\n', { mode: 0o755 });
-    const target = (branch, exit) => run('bash', ['-e', '-c', smoke], tmp, { PATH: bin + ':' + process.env.PATH, GITHUB_REF_NAME: branch, GITHUB_SHA: 'abc123', STUB_EXIT: String(exit || 0) });
+    const handed = path.join(tmp, 'github-env'); // GitHub reads this file into the env of the steps that follow
+    const target = (branch, exit) => run('bash', ['-e', '-c', smoke], tmp, { PATH: bin + ':' + process.env.PATH, GITHUB_REF_NAME: branch, GITHUB_SHA: 'abc123', GITHUB_ENV: handed, STUB_EXIT: String(exit || 0) });
     [['main', 'https://openvehicle.dawnstudio.app'],
       ['dawn-chrome', 'https://dawn-chrome.openvehicle.pages.dev'],
       ['Feature/New_Card', 'https://feature-new-card.openvehicle.pages.dev'],
@@ -40,9 +41,12 @@ module.exports = async function workflowTests(ok) {
       ['main-fix', 'https://main-fix.openvehicle.pages.dev'],
       ['worktree-coverage-burn-2026-12-21', 'https://worktree-coverage-burn-2026.openvehicle.pages.dev']
     ].forEach(([branch, url]) => {
+      fs.writeFileSync(handed, '');
       const r = target(branch);
       ok(r.status === 0 && r.stdout.trim() === 'smoke.js ' + url + ' abc123', 'workflow: branch ' + branch + ' is smoked at ' + url + ' for this commit → ' + (r.stdout + r.stderr).trim());
+      ok(fs.readFileSync(handed, 'utf8') === 'BASE=' + url + '\n', 'workflow: the SDK check of branch ' + branch + ' gets the same URL');
     });
+    ok(/node smoke-mcp\.mjs "\$BASE" "\$GITHUB_SHA"/.test(script('the official MCP SDK clients get the same answers from /mcp')), 'workflow: the SDK clients check that URL for this commit');
     ok(target('main', 1).status === 1, 'workflow: a red smoke makes the step red');
 
     // --- refresh job: order, then the commit step -----------------------------------------------------
